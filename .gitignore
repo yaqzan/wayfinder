@@ -1,0 +1,7 @@
+# Your trips, your decision log and your standing facts stay on your machine.
+trips/*
+!trips/.gitkeep
+!trips/example-lofoten/
+trips/*/live/
+DECISIONS.md
+LOCAL.md

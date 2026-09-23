@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "trip": {
+    "name": "example-lofoten",
+    "title": "Lofoten Example",
+    "region": "Lofoten (example data, not a researched itinerary)",
+    "tz": "Europe/Oslo",
+    "days": ["2027-03-12", "2027-03-13", "2027-03-14"],
+    "home": "reine",
+    "day_hours": [9, 17],
+    "public": false
+  },
+  "sites": {
+    "reine": {"name": "Reine", "lat": 67.9323, "lon": 13.0888},
+    "leknes_airport": {"name": "Leknes Airport (LKN)", "lat": 68.1525, "lon": 13.6094},
+    "hamnoy": {"name": "Hamnøy", "lat": 67.9460, "lon": 13.1330,
+               "why": "Open view north over the water, two minutes off the E10, no side roads."},
+    "haukland": {"name": "Haukland Beach", "lat": 68.1980, "lon": 13.5270,
+                 "why": "Wide north-facing beach with little light, 15 min from Leknes on a paved road."},
+    "nusfjord": {"name": "Nusfjord", "lat": 68.0350, "lon": 13.3500},
+    "henningsvaer": {"name": "Henningsvær", "lat": 68.1540, "lon": 14.2030},
+    "lofotr": {"name": "Lofotr Viking Museum, Borg", "lat": 68.2450, "lon": 13.7710}
+  },
+  "kit": [
+    "# Example kit. About 0 degC, wet, windy.",
+    ["Studded boots or ice cleats", "Harbour paths and car parks are sheet ice in March."],
+    ["Down jacket + windproof shell", "Standing still for an hour at night on an open beach."],
+    ["Head torch with a red mode", "Keeps night vision while you wait for the aurora."],
+    "Thermos",
+    "Phone power bank"
+  ],
+  "decisions": [
+    "EXAMPLE PLAN: not researched. The places are real; times, scores and details are illustrative.",
+    "Aurora, both nights: at 8:30 PM, go only if the Aurora card says GO or BEST. Otherwise stay in and try the next night."
+  ],
+  "windows": [
+    {"id": "aurora", "label": "Aurora", "grade": "aurora",
+     "sites": ["hamnoy", "haukland"], "time": "dark", "span": [21, 1],
+     "arrive": 0, "duration": 90,
+     "kp_go": 3, "kp_best": 5, "bz_trigger": -8,
+     "run": [["8:30 PM", "Check this card and the cloud map."], ["{time}", "Dark enough. Leave if it says GO or BEST."]],
+     "note": "Park only in marked spots. Never stop on the E10 shoulder."}
+  ],
+  "ladder": [
+    {"id": "lofotr", "label": "Lofotr Viking Museum, Borg",
+     "what": "A reconstructed Viking chieftain's longhouse and museum. Indoors, warm.",
+     "site": "lofotr", "duration": 150, "slot": "day",
+     "detail": "About 1 hour from Reine. Winter opening days are limited: check before you drive.",
+     "weather_rank": {"DRY": 10, "SHOWERY": 2, "WASHOUT": 0}},
+    {"id": "henningsvaer", "label": "Henningsvær harbour walk",
+     "what": "A fishing village spread over small islands, with drying racks and a working harbour.",
+     "site": "henningsvaer", "duration": 180, "slot": "day",
+     "detail": "About 1 hour 45 min east of Reine. Only worth the drive on a dry day.",
+     "gates": [{"gate": "rain", "site": "henningsvaer", "hours": [11, 15]}],
+     "weather_rank": {"DRY": 0, "SHOWERY": 8, "WASHOUT": 20}},
+    {"id": "stay_in", "label": "Stay in, try again tomorrow", "slot": "evening",
+     "what": "Cabin, dinner, early night. The aurora gets another chance tomorrow.",
+     "duration": 120,
+     "detail": "The right call when both aurora sites are under cloud. Not a failure."}
+  ],
+  "days": {
+    "2027-03-12": {
+      "headline": "Example day. Land, drive west, check in. Aurora call at 8:30 PM.",
+      "buffer": 45,
+      "late": true,
+      "notes": ["Example data. See ITINERARY.md for the full entry format."],
+      "steps": [
+        {"id": "a1", "kind": "book", "title": "Land at Leknes, collect the rental car",
+         "site": "leknes_airport", "at": "12:30", "anchor": true, "duration": 40,
+         "checks": [["Studded tyres on the car", "Ask at the desk. Do not leave without them."]]},
+        {"id": "a2", "kind": "drive", "title": "Drive west on the E10 to Hamnøy",
+         "what": "A small fishing village with red cabins at the foot of steep peaks.",
+         "site": "hamnoy", "travel": 55, "duration": 30,
+         "detail": "Stop at the marked car park by the bridge. Walk, look, move on."},
+        {"id": "a3", "kind": "book", "title": "Cabin check-in, Reine",
+         "site": "reine", "at": "16:00", "anchor": true, "travel": 10, "duration": 30},
+        {"id": "a4", "kind": "eat", "title": "Dinner: fresh cod (skrei)",
+         "place": "Reine, Lofoten", "at": "18:00", "travel": 5, "duration": 90,
+         "detail": "Example only. A real run names one place here, with its sources."},
+        {"id": "a5", "kind": "decide", "title": "Aurora call: check the Aurora card",
+         "at": "20:30", "duration": 10,
+         "checks": [["Checked the card at 8:30 PM", "GO or BEST: go. HOLD: check again at 10:00 PM. NO: stay in."]]},
+        {"id": "a6", "kind": "do", "title": "Aurora: go to whichever site the card picks",
+         "window": "aurora", "travel": 15,
+         "gates": [{"gate": "kp", "min": 3},
+                   {"gate": "sky", "site": "hamnoy", "hour": "dark", "max_cloud": 60}]},
+        {"id": "a7", "kind": "decide", "title": "If the sky says no", "float": true, "dynamic": "ladder"}
+      ]
+    },
+    "2027-03-13": {
+      "headline": "Example day. Fishing villages by day, the beach at night if it clears.",
+      "buffer": 30,
+      "late": true,
+      "steps": [
+        {"id": "b1", "kind": "do", "title": "Walk Reine and the fish racks",
+         "site": "reine", "at": "10:00", "duration": 60},
+        {"id": "b2", "kind": "do", "title": "Nusfjord",
+         "what": "One of the best-kept old fishing villages in Lofoten.",
+         "site": "nusfjord", "travel": 35, "duration": 75},
+        {"id": "b3", "kind": "do", "title": "Haukland Beach walk",
+         "what": "A white-sand beach between mountains, on the north side of Vestvågøy.",
+         "site": "haukland", "travel": 35, "duration": 60,
+         "gates": [{"gate": "wind", "site": "haukland", "hours": [13, 16], "risk": 45, "fail": 65, "label": "Beach wind"}]},
+        {"id": "b4", "kind": "eat", "title": "Back to Reine, dinner in",
+         "site": "reine", "at": "17:30", "travel": 55, "duration": 90},
+        {"id": "b5", "kind": "decide", "title": "Aurora call: check the Aurora card",
+         "at": "20:30", "duration": 10},
+        {"id": "b6", "kind": "do", "title": "Aurora: go to whichever site the card picks",
+         "window": "aurora", "travel": 15,
+         "gates": [{"gate": "kp", "min": 3},
+                   {"gate": "sky", "site": "haukland", "hour": "dark", "max_cloud": 60}]},
+        {"id": "b7", "kind": "decide", "title": "If the day or the sky busts", "float": true, "dynamic": "ladder"}
+      ]
+    },
+    "2027-03-14": {
+      "headline": "Example day. Å, then back to Leknes for the flight.",
+      "buffer": 60,
+      "steps": [
+        {"id": "c1", "kind": "do", "title": "Check out of the cabin",
+         "site": "reine", "at": "10:00", "duration": 20},
+        {"id": "c2", "kind": "do", "title": "Å, the end of the E10",
+         "what": "The village at the road's end, with an old fishing museum.",
+         "place": "Å i Lofoten", "travel": 15, "duration": 60},
+        {"id": "c3", "kind": "drive", "title": "Drive to Leknes, return the car",
+         "site": "leknes_airport", "travel": 70, "duration": 20},
+        {"id": "c4", "kind": "book", "title": "Flight out of Leknes",
+         "site": "leknes_airport", "at": "17:00", "anchor": true, "duration": 0}
+      ]
+    }
+  }
+}

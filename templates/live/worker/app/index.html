@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wayfinder Live</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0C1C2A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wayfinder">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --ground:#0C1C2A; --panel:#12293A; --panel2:#1B3547;
+  --ink:#E6EDF2; --ink2:#A8BAC6; --ink3:#748896; --rule:#26404F;
+  --accent:#E8A33D; --accentInk:#0C1C2A;
+  --best:#A98CE8; --bestBg:#241C3D; --go:#4FB783; --goBg:#123528;
+  --hold:#8FA3AE; --holdBg:#1B2F3C; --no:#D9695C; --noBg:#3A1D1B; --wait:#748896; --waitBg:#16242E;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: light){
+  :root{ --ground:#E4E7E6; --panel:#F2F4F2; --panel2:#DADEDC; --ink:#16232C; --ink2:#4A5A64; --ink3:#7C8A94; --rule:#C3CAC7;
+    --accent:#9C6414; --accentInk:#FFFFFF; --best:#6B4FA8; --bestBg:#E5DFF2; --go:#2F7D55; --goBg:#DCEBE2;
+    --hold:#5F6E78; --holdBg:#DFE4E5; --no:#A8443A; --noBg:#F0DEDB; --wait:#7C8A94; --waitBg:#E7EAE8; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 28px) env(safe-area-inset-left)}
+.wrap{max-width:600px;margin:0 auto;padding:14px 14px 40px}
+.lbl{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+header{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+header h1{font-family:var(--mono);font-size:19px;font-weight:700;margin:4px 0 0;letter-spacing:-.02em}
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.06em;background:none;border:1px solid var(--rule);color:var(--ink2);padding:7px 11px;border-radius:2px;cursor:pointer;font-weight:700;white-space:nowrap}
+.btn:active{background:var(--panel2)}
+.btn.on{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.banner{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:3px;padding:11px 13px;margin-bottom:14px;font-size:13.5px;color:var(--ink)}
+.banner b{color:var(--accent);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:4px}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:14px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;font-family:var(--mono);background:var(--panel);border:1px solid var(--rule);color:var(--ink2);border-radius:2px;padding:8px 11px;cursor:pointer;text-align:center;line-height:1.3}
+.day .d{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.day .n{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.day[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.day[aria-selected="true"] .d{color:var(--accentInk);opacity:.85}
+.day.trip{border-color:var(--accent)}
+.sw{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:11px;background:var(--panel);border:1px solid var(--rule);border-radius:2px;padding:6px 9px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink);font-weight:700}
+.chip.hot{border-color:var(--go);color:var(--go)}
+.chip.v-WASHOUT{border-color:var(--no);color:var(--no)} .chip.v-SHOWERY{border-color:var(--hold)} .chip.v-DRY{border-color:var(--go)}
+.win{border:1px solid var(--rule);border-radius:3px;margin-bottom:11px;overflow:hidden;background:var(--panel)}
+.win.v-BEST{border-color:var(--best);background:var(--bestBg)} .win.v-GO{border-color:var(--go);background:var(--goBg)}
+.win.v-MAYBE,.win.v-HOLD{border-color:var(--hold);background:var(--holdBg)} .win.v-NO{border-color:var(--no);background:var(--noBg)}
+.win.v-WAIT{border-color:var(--rule);background:var(--waitBg)}
+.win.retired{opacity:.7}
+.wtop{padding:14px;cursor:pointer;display:block;width:100%;text-align:left;background:none;border:none;color:inherit;font:inherit}
+.wrow1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wkind{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+.wtime{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.wverdict{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.01em;margin:5px 0 2px;line-height:1.1}
+.v-BEST .wverdict{color:var(--best)} .v-GO .wverdict{color:var(--go)} .v-MAYBE .wverdict,.v-HOLD .wverdict{color:var(--hold)}
+.v-NO .wverdict{color:var(--no)} .v-WAIT .wverdict{color:var(--wait)}
+.wsite{font-family:var(--mono);font-size:12.5px;color:var(--accent);font-weight:600;margin-bottom:6px}
+.wdetail{font-size:14px;color:var(--ink);margin:0}
+.wmeta{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:8px;font-variant-numeric:tabular-nums}
+.wmore{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-top:10px}
+.wbody{padding:0 14px 14px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);margin-top:2px;display:none}
+.win.open .wbody{display:block}
+.runrow{display:flex;gap:11px;padding:5px 0;font-size:13.5px;align-items:baseline}
+.runrow .t{font-family:var(--mono);font-weight:700;min-width:58px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--accent)}
+.wnote{font-size:13px;color:var(--ink2);margin-top:11px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.whyp{font-size:13px;color:var(--ink2);margin-top:9px;font-style:italic}
+footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink3);font-family:var(--mono);line-height:1.6}
+.err{border:1px solid var(--no);background:var(--noBg);color:var(--ink);padding:12px;border-radius:3px;font-size:13.5px;margin-bottom:12px}
+#decisions,#kit,#food{margin:10px 0 14px}
+.dechead{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:3px;padding:6px 10px;cursor:pointer}
+.decbody{border-left:2px solid var(--accent);margin-top:8px;padding-left:10px}
+.dec{font-size:.92em;margin:5px 0} .dec:first-child{font-weight:600}
+.step.past{opacity:.55}
+.step.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.nowbar{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px dashed var(--accent);margin:6px 0 10px;padding-top:4px}
+.what{display:block;font-style:italic;opacity:.8;margin:2px 0 4px;font-size:.92em}
+.headline{font-size:14.5px;color:var(--ink2);margin:0 0 12px;font-style:italic}
+.step{border:1px solid var(--rule);border-radius:3px;background:var(--panel);margin-bottom:7px;overflow:hidden}
+.step.done .steptitle,.step.done .stepdetail,.step.done .steptime{opacity:.45}
+.steptop{display:flex;gap:11px;padding:12px 13px;align-items:flex-start;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tick{flex:0 0 auto;width:22px;height:22px;border:2px solid var(--ink3);border-radius:4px;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;line-height:1;color:transparent;transition:background-color .12s ease,border-color .12s ease,transform .12s ease}
+.step.done > .steptop > .tick,.sub.done > .tick{background:var(--go);border-color:var(--go);color:#fff;transform:scale(1.06)}
+.step.done > .steptop > .tick::after,.sub.done > .tick::after{content:"✔"}
+.stepmain{flex:1;min-width:0}
+.steptime{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink3);font-weight:700}
+.steptime .t{cursor:pointer;border-bottom:1px dotted var(--ink3)}
+.steptime .t.ov{color:var(--accent);border-color:var(--accent)}
+.steptime .t.dv{opacity:.85}
+.k-warn .steptime{color:var(--no)} .k-book .steptime{color:var(--accent)} .k-decide .steptime{color:var(--best)}
+.steptitle{font-size:15px;font-weight:600;margin-top:2px}
+.step.done .steptitle{text-decoration:line-through}
+.stepdetail{font-size:13.5px;color:var(--ink2);margin-top:5px}
+.live{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-top:5px}
+.live.g-fail{color:var(--no)} .live.g-risk{color:var(--hold)}
+.substeps{padding:0 13px 12px 45px}
+.sub{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:13.5px;cursor:pointer}
+.sub .tick{width:19px;height:19px;font-size:12px}
+.sub.done .sublabel{opacity:.45;text-decoration:line-through}
+.sublabel{flex:1;min-width:0}
+.why{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:1px solid var(--ink3);background:none;color:var(--ink3);font-family:var(--mono);font-size:11px;font-weight:700;line-height:1;cursor:pointer;padding:0;margin-top:1px}
+.why[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.kitbox{border-left:2px solid var(--accent);padding-left:10px;margin-top:8px}
+.foodtabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.foodtab{font-family:var(--mono);font-size:10px;letter-spacing:.06em;background:none;border:1px solid var(--rule);color:var(--ink2);padding:5px 9px;border-radius:2px;cursor:pointer;font-weight:700}
+.foodtab.on{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.fooditem{padding:8px 0;border-bottom:1px solid var(--rule)}
+.fooditem:last-child{border-bottom:none}
+.foodname{font-weight:600;font-size:.95em}
+.foodwhere{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink3);margin-left:8px;text-transform:uppercase}
+.foodnote{font-size:.88em;color:var(--ink2);margin-top:3px;line-height:1.45}
+.foodorder{font-size:.85em;color:var(--ink3);margin-top:3px;font-style:italic}
+.kitnote{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink2);line-height:1.7;padding:2px 0 8px}
+.whytext{font-size:13px;color:var(--ink2);padding:2px 0 9px 28px;display:none;line-height:1.5}
+.whytext.open{display:block}
+.opt{display:block;padding:9px 11px;border:1px solid var(--rule);border-radius:2px;margin-top:5px;font-size:13.5px;cursor:pointer;background:var(--ground)}
+.opt.picked{border-color:var(--go);background:var(--goBg)}
+.opt.g-fail{border-left:3px solid var(--no)} .opt.g-risk{border-left:3px solid var(--hold)} .opt.g-ok{border-left:3px solid var(--go)}
+.opt b{display:block;font-weight:650} .opt span{color:var(--ink2);font-size:12.5px}
+.notes{font-size:13px;color:var(--ink2);border-left:3px solid var(--accent);padding:8px 0 8px 11px;margin:12px 0}
+.nav{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--accent);border:1px solid var(--accent);border-radius:2px;padding:7px 11px}
+.nav:active{background:var(--accent);color:var(--accentInk)}
+.opt .nav{margin-top:7px;font-size:10px;padding:5px 9px}
+.navrow{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+.nav.uber{color:var(--ink);border-color:var(--ink)}
+.logbar{margin-top:12px;padding-top:11px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.logbtns{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.lb{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;background:none;border:1px solid var(--rule);color:var(--ink2);padding:8px 10px;border-radius:2px;cursor:pointer}
+.lb.star{border-color:var(--best);color:var(--best);font-weight:700} .lb.det{border-color:var(--accent);color:var(--accent)}
+textarea.note{width:100%;margin-top:7px;background:var(--ground);color:var(--ink);border:1px solid var(--rule);border-radius:2px;padding:9px;font-family:var(--sans);font-size:13.5px;min-height:54px;resize:vertical}
+.saved{font-family:var(--mono);font-size:11px;color:var(--go);margin-top:6px}
+#logview{margin-top:20px}
+.logentry{border-left:3px solid var(--rule);padding:9px 0 9px 11px;margin-bottom:9px;font-size:13.5px}
+.logentry.a-star{border-color:var(--best)} .logentry.a-detour{border-color:var(--accent)}
+.logentry .h{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.logentry .a{font-family:var(--mono);font-weight:700;font-size:12.5px;color:var(--ink)}
+.logentry .n{color:var(--ink2);margin-top:3px}
+.slackline{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin:-6px 0 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="lbl" id="modelbl">live</div>
+      <h1 id="title">Wayfinder</h1>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button id="kitbtn" class="btn" type="button" aria-pressed="true" hidden>Kit</button>
+      <button id="foodbtn" class="btn" type="button" aria-pressed="false" hidden>Food</button>
+      <button id="refresh" class="btn" type="button" aria-label="Refresh">↻</button>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <div id="kit"></div>
+  <div id="food"></div>
+  <div class="days" id="days"></div>
+  <div class="sw" id="sw"></div>
+  <div id="decisions"></div>
+  <div id="plan"></div>
+  <div class="lbl" style="margin:22px 0 8px">Windows, decided on the day</div>
+  <div id="windows"></div>
+  <div id="logview"></div>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const VERDICT_WORD = {
+  BEST: {horizon:"GO — the good version", aurora:"GO — THIS IS THE ONE", sea:"SAIL — best sea you'll get"},
+  GO:   {horizon:"GO", aurora:"GO — real chance", sea:"SAILABLE — phone and book"},
+  MAYBE:{horizon:"MARGINAL", aurora:"MARGINAL", sea:"OPERATOR'S CALL — phone first"},
+  HOLD: {horizon:"HOLD", aurora:"HOLD — go to bed", sea:"HOLD"},
+  NO:   {horizon:"NO — closed out", aurora:"NO — sky is shut", sea:"NO — sea is wrong"},
+  WAIT: {horizon:"NO DATA YET", aurora:"NO DATA YET", sea:"NO DATA YET"}
+};
+let DAYS = null, sel = null, LOG = {entries:[]}, CHECKS = {}, LAST_D = null;
+let KITOPEN = localStorage.getItem("kit_open") === "1", KIT_ITEMS = [];
+let FOODOPEN = localStorage.getItem("food_open") === "1", FOOD_ITEMS = [], FOOD_CAT = null;
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+async function j(u, opts){ const r = await fetch(u, Object.assign({cache:"no-store"}, opts||{})); if(!r.ok) throw new Error(r.status); return r.json(); }
+const post = (u, body) => j(u, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+function shownDate(){ return sel; }
+
+function renderDays(){
+  const el = document.getElementById("days"); el.innerHTML = "";
+  const list = DAYS.forecast_days;
+  list.forEach(d=>{
+    const shown = d;
+    const dt = new Date(shown + "T12:00:00");
+    const b = document.createElement("button");
+    b.className = "day" + (DAYS.trip_days.includes(shown) ? " trip" : "");
+    b.setAttribute("aria-selected", String(d === sel));
+    b.innerHTML = '<div class="d">' + dt.toLocaleDateString("en-CA",{weekday:"short"}) + '</div><div class="n">' + dt.getDate() + '</div>';
+    b.onclick = ()=>{ sel = d; renderDays(); load(); };
+    el.appendChild(b);
+  });
+}
+
+function renderBanner(d){
+  const el = document.getElementById("banner");
+  document.getElementById("modelbl").textContent = (DAYS.region ? DAYS.region + " · " : "") + "live";
+  const t0 = DAYS.trip_days[0], t1 = DAYS.trip_days[DAYS.trip_days.length-1];
+  if (d && d.retired && d.retired.length && d.decisions && d.decisions.length){
+    el.innerHTML = '<div class="banner"><b>Locked</b>' + esc(d.decisions[0]) + '</div>';
+  } else if (DAYS.trip_in_range){
+    // Nothing to say. The forecast being real is the normal case, and the numbers are right there.
+    el.innerHTML = "";
+  } else {
+    const days = Math.round((new Date(t0) - new Date(DAYS.today)) / 86400000);
+    let o27 = "";
+    const t = DAYS.outlook_27day || {};
+    if (Object.keys(t).length) o27 = ' <strong>27-day outlook reaches the trip:</strong> ' + Object.entries(t).map(([k,v])=>k.slice(5) + " Kp " + (v.kp ?? "?")).join(", ") + '.';
+    el.innerHTML = '<div class="banner"><b>Live · ' + days + ' days out</b>The trip is beyond the 7-day forecast, so this shows <strong>today\'s real conditions</strong>. Trip days appear automatically about a week out.' + o27 + '</div>';
+  }
+}
+
+function renderSW(d){
+  const el = document.getElementById("sw"); const bits = [];
+  const dw = d.day_weather || {};
+  if (dw.verdict && dw.verdict !== "UNKNOWN") bits.push('<span class="chip v-' + dw.verdict + '">day <b>' + dw.verdict + '</b> · ' + dw.pop + '% rain, peak ' + dw.pop_max + '%</span>');
+  if (d.sun) bits.push('<span class="chip">sun <b>' + d.sun.sunrise + '</b> – <b>' + d.sun.sunset + '</b></span>');
+  if (DAYS.has_aurora){
+    const s = d.solar_wind || {}, ov = d.ovation || {}, hp = d.hemispheric_power || {}, mo = d.moon || {};
+    if (ov.probability_here !== undefined && ov.probability_here !== null) bits.push('<span class="chip' + (ov.probability_here >= 10 ? " hot" : "") + '">oval here <b>' + ov.probability_here + '%</b></span>');
+    if (ov.degrees_away !== null && ov.degrees_away !== undefined) bits.push('<span class="chip">oval edge <b>' + ov.degrees_away + '°</b> away</span>');
+    if (hp.gw !== undefined) bits.push('<span class="chip">power <b>' + hp.gw + '</b> GW ' + hp.band + '</span>');
+    if (s.bz !== null && s.bz !== undefined) bits.push('<span class="chip' + (s.trigger ? ' hot' : '') + '">Bz <b>' + (s.bz > 0 ? "+" : "") + s.bz + '</b> nT</span>');
+    if (mo.illumination !== undefined) bits.push('<span class="chip">moon <b>' + mo.illumination + '%</b>' + (mo.up_in_window ? " up" : " down") + '</span>');
+    if (s.trigger) bits.push('<span class="chip hot">Bz TRIGGER — act now</span>');
+    if ((d.alerts||[]).length) bits.push('<span class="chip hot">' + d.alerts.length + ' SWPC alert(s)</span>');
+  }
+  el.innerHTML = bits.join("");
+}
+
+function ck(key){ return CHECKS[key] !== undefined; }
+async function toggle(key, el){
+  const now = !ck(key); el.classList.toggle("done", now);
+  try{ CHECKS = await post("/api/checks", {key, done: now}); }catch(e){ el.classList.toggle("done", !now); }
+}
+
+function renderKit(items){
+  KIT_ITEMS = items || [];
+  const el = document.getElementById("kit"), btn = document.getElementById("kitbtn");
+  let total = 0, done = 0;
+  KIT_ITEMS.forEach((x,i)=>{ if (typeof x === "string" && x.startsWith("# ")) return; total++; if (ck("kit:" + i)) done++; });
+  btn.hidden = !KIT_ITEMS.length;
+  btn.textContent = total ? "Kit " + done + "/" + total : "Kit";
+  btn.classList.toggle("on", KITOPEN && !!KIT_ITEMS.length);
+  btn.setAttribute("aria-pressed", String(KITOPEN));
+  if (!KIT_ITEMS.length || !KITOPEN){ el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="kitbox">' + KIT_ITEMS.map((x,i)=>{
+    // "# ..." is a note line, not something you pack. Everything else is a tick,
+    // optionally ["label", "one-line why"].
+    if (typeof x === "string" && x.startsWith("# ")) return '<div class="kitnote">' + esc(x.slice(2)) + '</div>';
+    const label = Array.isArray(x) ? x[0] : x, why = Array.isArray(x) ? (x[1] || "") : "";
+    const sk = "kit:" + i;
+    return '<div class="sub ' + (ck(sk)?"done":"") + '" data-key="' + sk + '"><span class="tick"></span><span class="sublabel">' + esc(label) + '</span>' +
+      (why ? '<button class="why" type="button" aria-expanded="false">?</button>' : '') + '</div>' +
+      (why ? '<div class="whytext">' + esc(why) + '</div>' : '');
+  }).join("") + '</div>';
+  el.querySelectorAll(".sub").forEach(x=>{ x.onclick = (e)=>{ e.stopPropagation(); toggle(x.dataset.key, x).then(()=>renderKit(KIT_ITEMS)); }; });
+  el.querySelectorAll(".why").forEach(b=>{ b.onclick = (e)=>{ e.stopPropagation(); const box = b.closest(".sub").nextElementSibling; if (!box) return;
+    const open = box.classList.toggle("open"); b.setAttribute("aria-expanded", String(open)); }; });
+}
+
+function renderFood(items){
+  FOOD_ITEMS = items || [];
+  const el = document.getElementById("food"), btn = document.getElementById("foodbtn");
+  btn.hidden = !FOOD_ITEMS.length;
+  btn.classList.toggle("on", FOODOPEN && !!FOOD_ITEMS.length);
+  btn.setAttribute("aria-pressed", String(FOODOPEN));
+  if (!FOOD_ITEMS.length || !FOODOPEN){ el.innerHTML = ""; return; }
+  const cats = [...new Set(FOOD_ITEMS.map(f=>f.cat || "Other"))];
+  if (!cats.includes(FOOD_CAT)) FOOD_CAT = cats[0];
+  const shown = FOOD_ITEMS.filter(f=>(f.cat || "Other") === FOOD_CAT);
+  el.innerHTML = '<div class="foodtabs">' + cats.map(c=>
+      '<button class="foodtab' + (c===FOOD_CAT?' on':'') + '" type="button" data-cat="' + esc(c) + '">' + esc(c) + '</button>').join("") + '</div>' +
+    '<div class="kitbox">' + shown.map(f=>
+      '<div class="fooditem"><div class="foodname">' + esc(f.name) +
+      (f.where ? '<span class="foodwhere">' + esc(f.where) + '</span>' : '') + '</div>' +
+      (f.note ? '<div class="foodnote">' + esc(f.note) + '</div>' : '') +
+      (f.order ? '<div class="foodorder">Order: ' + esc(f.order) + '</div>' : '') +
+      (f.maps ? '<a class="nav" href="' + f.maps + '" target="_blank" rel="noopener">&#9656; Navigate</a>' : '') +
+      '</div>').join("") + '</div>';
+  el.querySelectorAll(".foodtab").forEach(b=>{ b.onclick = ()=>{ FOOD_CAT = b.dataset.cat; renderFood(FOOD_ITEMS); }; });
+}
+
+function collapsible(id, label, items, first){
+  const el = document.getElementById(id);
+  if (!items.length){ el.innerHTML = ""; return; }
+  const open = (localStorage.getItem(id + "_open") || (first ? "1" : "0")) === "1";
+  el.innerHTML = '<button class="dechead" type="button">' + label + ' · ' + items.length + (open ? ' ▾' : ' ▸') + '</button>' +
+    '<div class="decbody" ' + (open ? '' : 'hidden') + '>' + items.map(x=>'<div class="dec">' + esc(x) + '</div>').join("") + '</div>';
+  el.querySelector(".dechead").onclick = ()=>{ const b = el.querySelector(".decbody"); b.hidden = !b.hidden; localStorage.setItem(id + "_open", b.hidden ? "0" : "1"); collapsible(id, label, items, first); };
+}
+
+async function override(d, it){
+  const cur = it.at24 || "";
+  const v = prompt("Re-time \"" + it.title + "\" (HH:MM, 24h). Everything after it re-times. Leave empty to clear an override.", cur);
+  if (v === null) return;
+  try{ await post("/api/overrides", {date: d.shown_as, id: it.id, at: v.trim() || null}); load(); }catch(e){ alert("failed: " + e.message); }
+}
+
+function renderPlan(d){
+  const el = document.getElementById("plan"), p = d.plan || {};
+  if (!(p.items||[]).length){ el.innerHTML = ""; return; }
+  const day = d.shown_as;
+  let h = '<p class="headline">' + esc(p.headline) + '</p>';
+  if (p.buffer || p.slack) h += '<div class="slackline">slack ' + p.slack + ' min' + (p.buffer ? ' of ' + p.buffer + ' planned' : '') + ' · tap a time to re-time the day</div>';
+  h += (p.items||[]).map(it=>{
+    const key = day + ":" + it.id;
+    let inner = "";
+    if (it.checks) inner += it.checks.map((c,i)=>{
+      const sk = key + ":c" + i, label = c[0], why = c[1] || "";
+      return '<div class="sub ' + (ck(sk)?"done":"") + '" data-key="' + sk + '"><span class="tick"></span><span class="sublabel">' + esc(label) + '</span>' +
+        (why ? '<button class="why" type="button" aria-expanded="false">?</button>' : '') + '</div>' + (why ? '<div class="whytext">' + esc(why) + '</div>' : '');
+    }).join("");
+    if (it.opts) inner += it.opts.map((o,i)=>{
+      const sk = key + ":o" + (o.id || i);
+      return '<label class="opt ' + (ck(sk)?"picked":"") + (o.gate_status ? " g-" + o.gate_status : "") + '" data-key="' + sk + '"><b>' + (ck(sk)?"✓ ":"") + esc(o.label) + '</b>' +
+        (o.what ? '<span class="what">' + esc(o.what) + '</span>' : '') + '<span>' + esc(o.detail) + '</span>' +
+        (o.maps ? '<a class="nav" href="' + o.maps + '" target="_blank" rel="noopener">▸ Navigate</a>' : '') + '</label>';
+    }).join("");
+    let links = "";
+    if (it.uber) links += '<a class="nav uber" href="' + it.uber + '" target="_blank" rel="noopener">▸ Open in Uber</a>';
+    if (it.maps) links += '<a class="nav" href="' + it.maps + '" target="_blank" rel="noopener">▸ ' + (it.uber ? "See on map" : "Navigate") + '</a>';
+    if (links) inner = '<div class="navrow">' + links + '</div>' + inner;
+    const tcls = it.overridden ? "t ov" : it.derived ? "t dv" : "t";
+    const tlabel = it.time + (it.derived ? "~" : "") + (it.ends && it.time !== "—" ? " – " + it.ends : "");
+    return '<div class="step k-' + it.kind + ' ' + (ck(key)?"done":"") + '">' +
+      '<div class="steptop" role="button" data-key="' + key + '"><span class="tick"></span><span class="stepmain">' +
+        '<span class="steptime"><span class="' + tcls + '" data-id="' + it.id + '">' + tlabel + '</span> · ' + it.kind + (it.anchor ? ' · anchor' : '') + (it.window_time ? ' · window ' + it.window_time : '') + '</span>' +
+        '<div class="steptitle">' + esc(it.title) + '</div>' + (it.what ? '<div class="what">' + esc(it.what) + '</div>' : '') +
+        '<div class="stepdetail">' + esc(it.detail) + '</div>' + (it.live ? '<div class="live g-' + (it.gate_status||"ok") + '">LIVE: ' + esc(it.live) + '</div>' : '') +
+      '</span></div>' + (inner ? '<div class="substeps">' + inner + '</div>' : '') + '</div>';
+  }).join("");
+  if ((p.notes||[]).length) h += p.notes.map(n=>'<div class="notes">' + esc(n) + '</div>').join("");
+  el.innerHTML = h;
+  markNow(d);
+  el.querySelectorAll(".steptop").forEach(b=>{ b.onclick = ()=> toggle(b.dataset.key, b.closest(".step")); });
+  el.querySelectorAll(".steptime .t").forEach(t=>{ t.onclick = (e)=>{ e.stopPropagation(); override(d, p.items.find(x=>x.id===t.dataset.id)); }; });
+  el.querySelectorAll(".sub").forEach(s=>{ s.onclick = (e)=>{ e.stopPropagation(); toggle(s.dataset.key, s); }; });
+  el.querySelectorAll(".why").forEach(b=>{ b.onclick = (e)=>{ e.stopPropagation(); const box = b.closest(".sub").nextElementSibling; if (!box) return;
+    const open = box.classList.toggle("open"); b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "×" : "?"; }; });
+  el.querySelectorAll(".opt").forEach(o=>{ o.onclick = (e)=>{ e.preventDefault(); e.stopPropagation(); toggle(o.dataset.key, o).then(()=>renderPlan(d)); }; });
+}
+
+async function saveLog(d, win, action, noteEl, btnWrap){
+  try{
+    LOG = await post("/api/log", {date: shownDate(), window: win.label, action, site: win.site, note: (noteEl.value || "")});
+    btnWrap.insertAdjacentHTML("beforeend", '<div class="saved">logged — ' + action + '</div>'); noteEl.value = ""; renderLog(); load();
+  }catch(e){ btnWrap.insertAdjacentHTML("beforeend", '<div class="saved" style="color:var(--no)">save failed: ' + e.message + '</div>'); }
+}
+
+function renderLog(){
+  const el = document.getElementById("logview"); const es = (LOG.entries || []).slice().reverse();
+  if (!es.length){ el.innerHTML = ""; return; }
+  const styles = Object.fromEntries((LAST_D && LAST_D.log_actions || []).map(a=>[a.id, a]));
+  el.innerHTML = '<div class="lbl" style="margin-bottom:8px">Trip log · ' + es.length + '</div>' +
+    es.map(e=>'<div class="logentry a-' + ((styles[e.action]||{}).style || e.action) + '"><div class="h">' + esc(e.date) + ' · ' + esc(e.window) + ' · ' + esc(e.site||"") + '</div>' +
+      '<div class="a">' + esc((styles[e.action]||{}).label || e.action) + '</div>' + (e.note ? '<div class="n">' + esc(e.note) + '</div>' : '') + '</div>').join("");
+}
+
+function renderWindows(d){
+  const el = document.getElementById("windows");
+  if (!d.windows.length){ el.innerHTML = '<div class="err">No windows for this date.</div>'; return; }
+  el.innerHTML = d.windows.map((w,i)=>{
+    const word = (VERDICT_WORD[w.verdict] || {})[w.kind] || w.verdict;
+    const meta = [];
+    if (w.cloud != null) meta.push(w.cloud + "% cloud"); if (w.kp != null) meta.push("Kp " + w.kp.toFixed(1));
+    if (w.temp != null) meta.push(Math.round(w.temp) + "°C"); if (w.gust != null) meta.push("gusts " + w.gust + " km/h"); if (w.pop != null) meta.push(w.pop + "% rain");
+    return '<div class="win v-' + w.verdict + (w.retired ? ' retired' : '') + (i===0 && !w.retired ? ' open' : '') + '">' +
+      '<button class="wtop" type="button"><div class="wrow1"><span class="wkind">' + esc(w.label) + (w.retired ? ' · photo op' : '') + '</span><span class="wtime">' + (w.time||"") + '</span></div>' +
+        '<div class="wverdict">' + word + '</div><div class="wsite">' + esc(w.site) + '</div>' +
+        (w.maps ? '<a class="nav" href="' + w.maps + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">▸ Navigate to ' + esc(w.site) + '</a>' : '') +
+        '<p class="wdetail">' + esc(w.detail) + '</p>' + (meta.length ? '<div class="wmeta">' + meta.join("  ·  ") + '</div>' : '') + '<div class="wmore">tap for the run sheet</div></button>' +
+      '<div class="wbody">' + (w.wind_reason ? '<p class="whyp">' + esc(w.wind_reason) + '</p>' : '') + (w.moon_note ? '<p class="whyp">Moon: ' + esc(w.moon_note) + '</p>' : '') +
+        (w.run||[]).map(r=>'<div class="runrow"><span class="t">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>').join("") +
+        (w.note ? '<p class="wnote">' + esc(w.note) + '</p>' : '') +
+        (w.site_options && w.site_options.length > 1 ? '<div class="logbar"><div class="lbl">Every site on its own forecast</div>' +
+          w.site_options.map(r=>'<div class="runrow"><span class="t">' + r.cloud + '%</span><span>' + esc(r.name) + (r.vis_km != null ? '  ·  ' + r.vis_km + ' km vis' : '') + (r.leave ? '  ·  leave ' + r.leave : '') +
+            (r.maps ? ' <a class="nav" style="margin:0 0 0 6px;padding:3px 7px;font-size:9.5px" href="' + r.maps + '" target="_blank" rel="noopener">▸ nav</a>' : '') + '</span></div>').join("") + '</div>' : '') +
+        '<div class="logbar"><div class="lbl">Record the outcome</div><div class="logbtns">' +
+          (d.log_actions||[]).map(a=>'<button type="button" class="lb ' + (a.style||"") + '" data-act="' + a.id + '">' + esc(a.label) + '</button>').join("") +
+        '</div><textarea class="note" placeholder="Optional. Only if the plan went sideways and you want to remember why."></textarea></div>' +
+      '</div></div>';
+  }).join("");
+  el.querySelectorAll(".win").forEach((wEl,i)=>{
+    wEl.querySelector(".wtop").onclick = ()=> wEl.classList.toggle("open");
+    const bar = wEl.querySelector(".logbar:last-child"), ta = bar.querySelector("textarea");
+    bar.querySelectorAll(".lb").forEach(b=>{ b.onclick = (ev)=>{ ev.stopPropagation(); saveLog(d, d.windows[i], b.dataset.act, ta, bar); }; });
+  });
+}
+
+let AUTO_SCROLL = false;
+function localNow(){
+  const p = new Intl.DateTimeFormat("en-CA", {timeZone: DAYS.tz, hour12:false, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}).formatToParts(new Date());
+  const g = t => p.find(x=>x.type===t).value;
+  return {date: g("year") + "-" + g("month") + "-" + g("day"), mins: (+g("hour") % 24) * 60 + (+g("minute"))};
+}
+function markNow(d){
+  const el = document.getElementById("plan");
+  el.querySelectorAll(".nowbar").forEach(x=>x.remove()); el.querySelectorAll(".step").forEach(x=>x.classList.remove("past","current"));
+  const now = localNow(); if (d.shown_as !== now.date) return;
+  const items = d.plan && d.plan.items || [], steps = el.querySelectorAll(".step");
+  let cur = -1;
+  items.forEach((it,i)=>{ if (it.at24){ const [h,m] = it.at24.split(":").map(Number); if (h*60+m <= now.mins) cur = i; } });
+  steps.forEach((st,i)=>{ if (i < cur) st.classList.add("past"); if (i === cur) st.classList.add("current"); });
+  const bar = document.createElement("div"); bar.className = "nowbar";
+  bar.textContent = "NOW · " + String(Math.floor(now.mins/60)).padStart(2,"0") + ":" + String(now.mins%60).padStart(2,"0");
+  if (cur >= 0) steps[cur].after(bar); else el.prepend(bar);
+  if (AUTO_SCROLL){ AUTO_SCROLL = false; const target = cur >= 0 ? steps[cur] : bar; setTimeout(()=> target.scrollIntoView({behavior:"smooth", block:"start"}), 150); }
+}
+setInterval(()=>{ if (LAST_D) markNow(LAST_D); }, 60000);
+setInterval(()=>{ load(); }, 600000);
+
+async function load(){
+  try{
+    const d = await j("/api/conditions?date=" + sel);
+    try { CHECKS = await j("/api/checks"); } catch(e) {}
+    LAST_D = d;
+    renderBanner(d); renderSW(d);
+    collapsible("decisions", "LOCKED DECISIONS", d.decisions || [], true);
+    renderKit(d.kit || []);
+    renderFood(d.food || []);
+    renderPlan(d); renderWindows(d); renderLog();
+    document.getElementById("foot").innerHTML = esc(d.pretty) + (d.is_trip_day ? "  ·  TRIP DAY" : "") +
+      "<br>sky: open-meteo" + (DAYS.has_aurora ? "  ·  aurora: NOAA OVATION + SWPC" : "") + "<br>updated " + new Date(d.generated).toLocaleTimeString();
+  }catch(e){
+    document.getElementById("windows").innerHTML = '<div class="err">Could not reach the server: ' + e.message + '.</div>';
+  }
+}
+
+(async function(){
+  try{
+    DAYS = await j("/api/days");
+    document.getElementById("title").textContent = DAYS.title; document.title = DAYS.title;
+    try { LOG = await j("/api/log"); } catch(e) {}
+    sel = (DAYS.trip_in_range && DAYS.trip_days.includes(DAYS.today)) ? DAYS.today : DAYS.trip_in_range ? DAYS.trip_days.find(t=>DAYS.forecast_days.includes(t)) : DAYS.today;
+    AUTO_SCROLL = true;
+    if (!DAYS.forecast_days.includes(sel)) sel = DAYS.forecast_days[0];
+    renderBanner(null); renderDays(); await load();
+  }catch(e){ document.getElementById("banner").innerHTML = '<div class="err">Backend unreachable: ' + e.message + '</div>'; }
+})();
+document.getElementById("refresh").onclick = ()=>{ load(); };
+document.getElementById("foodbtn").onclick = ()=>{
+  FOODOPEN = !FOODOPEN; localStorage.setItem("food_open", FOODOPEN ? "1" : "0"); renderFood(FOOD_ITEMS);
+};
+document.getElementById("kitbtn").onclick = ()=>{
+  KITOPEN = !KITOPEN; localStorage.setItem("kit_open", KITOPEN ? "1" : "0"); renderKit(KIT_ITEMS);
+};
+</script>
+</body>
+</html>

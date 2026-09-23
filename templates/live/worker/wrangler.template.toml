@@ -1,0 +1,18 @@
+# Rendered per trip by deploy.py into wrangler.toml (gitignored). Do not edit the rendered copy.
+name = "{{NAME}}"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+account_id = "{{ACCOUNT_ID}}"
+workers_dev = true
+
+rules = [
+  { type = "Text", globs = ["**/*.html", "**/*.svg"] },
+]
+
+[[kv_namespaces]]
+binding = "KV"
+id = "{{KV_ID}}"
+
+[observability]
+enabled = true
+{{ROUTES}}

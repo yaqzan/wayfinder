@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forecast</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--ground:#0C1C2A;--panel:#12293A;--ink:#E6EDF2;--ink2:#A8BAC6;--ink3:#748896;--rule:#26404F;--accent:#E8A33D;
+  --best:#A98CE8;--bestBg:#241C3D;--go:#4FB783;--goBg:#123528;--hold:#8FA3AE;--holdBg:#1B2F3C;--no:#D9695C;--noBg:#3A1D1B;--wait:#748896;--waitBg:#16242E;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,system-ui,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: light){:root{--ground:#E4E7E6;--panel:#F2F4F2;--ink:#16232C;--ink2:#4A5A64;--ink3:#7C8A94;--rule:#C3CAC7;--accent:#9C6414;
+  --best:#6B4FA8;--bestBg:#E5DFF2;--go:#2F7D55;--goBg:#DCEBE2;--hold:#5F6E78;--holdBg:#DFE4E5;--no:#A8443A;--noBg:#F0DEDB;--wait:#7C8A94;--waitBg:#E7EAE8}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
+.wrap{max-width:600px;margin:0 auto;padding:14px}
+.lbl{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+h1{font-family:var(--mono);font-size:19px;margin:4px 0 12px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:14px}
+.day{flex:0 0 auto;font-family:var(--mono);background:var(--panel);border:1px solid var(--rule);color:var(--ink2);border-radius:2px;padding:8px 11px;cursor:pointer;text-align:center;line-height:1.3}
+.day .d{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}.day .n{font-size:15px;font-weight:700}
+.day[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#0C1C2A}.day[aria-selected="true"] .d{color:#0C1C2A}
+.sw{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:11px;background:var(--panel);border:1px solid var(--rule);border-radius:2px;padding:6px 9px;color:var(--ink2)}.chip b{color:var(--ink)}
+.win{border:1px solid var(--rule);border-radius:3px;margin-bottom:11px;padding:14px;background:var(--panel)}
+.win.v-BEST{border-color:var(--best);background:var(--bestBg)}.win.v-GO{border-color:var(--go);background:var(--goBg)}
+.win.v-MAYBE,.win.v-HOLD{border-color:var(--hold);background:var(--holdBg)}.win.v-NO{border-color:var(--no);background:var(--noBg)}.win.v-WAIT{background:var(--waitBg)}
+.wkind{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+.wverdict{font-family:var(--mono);font-size:24px;font-weight:700;margin:5px 0 2px}
+.v-BEST .wverdict{color:var(--best)}.v-GO .wverdict{color:var(--go)}.v-MAYBE .wverdict,.v-HOLD .wverdict{color:var(--hold)}.v-NO .wverdict{color:var(--no)}.v-WAIT .wverdict{color:var(--wait)}
+.wsite{font-family:var(--mono);font-size:12.5px;color:var(--accent);font-weight:600;margin-bottom:6px}
+.wdetail{font-size:14px;margin:0}.wnote{font-size:13px;color:var(--ink2);margin-top:9px}
+footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink3);font-family:var(--mono)}
+</style>
+</head>
+<body><div class="wrap">
+  <div class="lbl" id="region">forecast</div><h1 id="title">Forecast</h1>
+  <div class="days" id="days"></div><div class="sw" id="sw"></div><div id="windows"></div>
+  <footer>Per-site forecasts from Open-Meteo; aurora from NOAA SWPC. A public, forecast-only view of a Wayfinder live itinerary.</footer>
+</div>
+<script>
+let DAYS, sel;
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+async function j(u){ const r = await fetch(u, {cache:"no-store"}); if(!r.ok) throw new Error(r.status); return r.json(); }
+function renderDays(){ const el = document.getElementById("days"); el.innerHTML = "";
+  DAYS.forecast_days.forEach(d=>{ const dt = new Date(d + "T12:00:00"); const b = document.createElement("button"); b.className = "day"; b.setAttribute("aria-selected", String(d===sel));
+    b.innerHTML = '<div class="d">' + dt.toLocaleDateString("en-CA",{weekday:"short"}) + '</div><div class="n">' + dt.getDate() + '</div>'; b.onclick = ()=>{ sel = d; renderDays(); load(); }; el.appendChild(b); }); }
+async function load(){
+  const d = await j("/api/public?date=" + sel);
+  const bits = []; const dw = d.day_weather || {};
+  if (dw.verdict && dw.verdict !== "UNKNOWN") bits.push('<span class="chip">day <b>' + dw.verdict + '</b> · ' + dw.pop + '% rain</span>');
+  if (d.sun) bits.push('<span class="chip">sun <b>' + d.sun.sunrise + '</b> – <b>' + d.sun.sunset + '</b></span>');
+  if (d.ovation && d.ovation.probability_here != null) bits.push('<span class="chip">oval here <b>' + d.ovation.probability_here + '%</b></span>');
+  if (d.solar_wind && d.solar_wind.bz != null) bits.push('<span class="chip">Bz <b>' + d.solar_wind.bz + '</b> nT</span>');
+  if (d.moon) bits.push('<span class="chip">moon <b>' + d.moon.illumination + '%</b></span>');
+  document.getElementById("sw").innerHTML = bits.join("");
+  document.getElementById("windows").innerHTML = (d.windows||[]).map(w=>'<div class="win v-' + w.verdict + '"><div class="wkind">' + esc(w.label) + ' · ' + (w.time||"") + '</div><div class="wverdict">' + w.verdict + '</div><div class="wsite">' + esc(w.site) + '</div><p class="wdetail">' + esc(w.detail) + '</p>' + (w.note ? '<p class="wnote">' + esc(w.note) + '</p>' : '') + '</div>').join("") || '<div class="win">No windows for this date.</div>';
+}
+(async function(){ DAYS = await j("/api/public-days"); document.getElementById("title").textContent = DAYS.title; document.getElementById("region").textContent = DAYS.region || "forecast";
+  sel = DAYS.forecast_days.includes(DAYS.today) ? DAYS.today : DAYS.forecast_days[0]; renderDays(); load(); })();
+</script></body></html>
