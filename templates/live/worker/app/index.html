@@ -351,7 +351,7 @@ function renderPlan(d){
   el.querySelectorAll(".sub").forEach(s=>{ s.onclick = (e)=>{ e.stopPropagation(); toggle(s.dataset.key, s); }; });
   el.querySelectorAll(".why").forEach(b=>{ b.onclick = (e)=>{ e.stopPropagation(); const box = b.closest(".sub").nextElementSibling; if (!box) return;
     const open = box.classList.toggle("open"); b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "×" : "?"; }; });
-  el.querySelectorAll(".opt").forEach(o=>{ o.onclick = (e)=>{ e.preventDefault(); e.stopPropagation(); toggle(o.dataset.key, o).then(()=>renderPlan(d)); }; });
+  el.querySelectorAll(".opt").forEach(o=>{ o.onclick = (e)=>{ e.stopPropagation(); if (e.target.closest("a.nav")) return; e.preventDefault(); toggle(o.dataset.key, o).then(()=>renderPlan(d)); }; });
 }
 
 async function saveLog(d, win, action, noteEl, btnWrap){
