@@ -283,6 +283,12 @@ to the user as something to run themselves.
      a ladder item to specific weekdays with an `hours` gate if it only makes sense on one day.
    - Named phone numbers, confirmations-to-get, and open gaps from the itinerary become `checks`
      on the step they belong to, not prose notes — they're what `/retro` reads after the trip.
+   - **Every day that leaves base opens with a `"bring"` step** (`"id": "bring"`, `"kind": "book"`,
+     `"float": true`, placed first): `checks` of what to wear and what to load before walking out,
+     derived from *that day's* steps and forecast — swimsuit and towel for a hot spring, shell when
+     rain is in the hourly, warm layer for a summit, passes, offline maps where there's no signal.
+     With a car, the car is the day bag: load for every stop, since nobody goes back for the
+     swimsuit. Re-derive it whenever the day is reshuffled. `validate.py` warns when it's missing.
 
 3. **Pick a domain, don't skip it.** `<domain>` is the Cloudflare zone named in the gitignored
    `LOCAL.md`. No domain in `LOCAL.md` = skip the domain, use workers.dev. Otherwise set

@@ -372,6 +372,10 @@ def validate(plan, rep, itinerary_text=None):
             rep.err(where, "buffer: day keeps %d min of slack, needs %d" % (slack, buffer))
         if rows and rows[-1]["end"] and rows[-1]["end"] > 24 * 60 and not day.get("late"):
             rep.warn(where, "day runs past midnight (%s); set \"late\": true if that's intended" % clock(rows[-1]["end"]))
+        # a day that leaves base needs a "bring" step: what to wear and load before walking out
+        timed = [st for st in steps if not st.get("float")]
+        if timed and not any(st.get("id") == "bring" for st in steps):
+            rep.warn(where, "no \"bring\" step: what to wear and pack before leaving base today")
         # a day with a weather-gated timed step should have a ladder step or a weather-proof option
         gated = any(st.get("gates") and not st.get("float") for st in steps)
         if gated and not any(st.get("dynamic") == "ladder" for st in steps):
