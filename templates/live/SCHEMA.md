@@ -289,6 +289,15 @@ to the user as something to run themselves.
      rain is in the hourly, warm layer for a summit, passes, offline maps where there's no signal.
      With a car, the car is the day bag: load for every stop, since nobody goes back for the
      swimsuit. Re-derive it whenever the day is reshuffled. `validate.py` warns when it's missing.
+   - **Never type coordinates from memory.** Take every site's lat/lon from a geocoder or map
+     pin, then run `geocheck.py` (step 4). A site is the *weather point*; give any step whose
+     destination is a specific lot, trailhead or address a `place` string too. Navigate uses
+     `place` over `site`. (Calgary: the Highwood Pass site sat 25 km down the valley, so Navigate
+     dropped the car on an empty stretch of road and the pass forecast was for the wrong height.)
+   - **No-signal stops get written directions.** Navigate needs data. For any stop in a dead zone
+     (mountain passes, park roads), the step `detail` says how to find it without a phone:
+     the road sign, the km or landmark, which side, what the lot looks like. And the `bring`
+     step for that day leads with "download the offline map area tonight, on wifi".
 
 3. **Pick a domain, don't skip it.** `<domain>` is the Cloudflare zone named in the gitignored
    `LOCAL.md`. No domain in `LOCAL.md` = skip the domain, use workers.dev. Otherwise set
@@ -303,7 +312,9 @@ to the user as something to run themselves.
 4. **Validate.** `py -3.11 templates\live\validate.py trips\<trip-name>\plan.json --itinerary
    trips\<trip-name>\ITINERARY.md`. Fix every error; warnings are advisory (they usually mean a
    place name in `plan.json` doesn't exactly match `ITINERARY.md`'s wording — reconcile it, don't
-   ignore it blind). Re-run until `0 error(s)`.
+   ignore it blind). Re-run until `0 error(s)`. Then `py -3.11 templates\live\geocheck.py
+   trips\<trip-name>\plan.json` and resolve every `OFF` line (fix the coordinates, or confirm
+   them on a map when the geocoder hit a centroid or the wrong end of a trail).
 
 5. **Dogfood locally before spending anything real.** `py -3.11 templates\live\deploy.py
    <trip-name> --dev` and hit `http://127.0.0.1:8787/?k=<token from trips\<trip-name>\live\.token>`

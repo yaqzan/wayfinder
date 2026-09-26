@@ -139,8 +139,10 @@ export function build(plan, sky, space, state, dateStr, labelAs = null, pub = fa
       st.derived = r.derived;
       st.overridden = !!overrides[st.id];
       st.slack = r.slack;
-      if (st.place) st.maps = mapsUrl(st.place);
+      // A named place beats site coordinates: `site` is the weather point and may be a rough
+      // centroid; `place` is the real destination (a trailhead, a lot, an address).
       if (st.site && plan.sites[st.site]) st.maps = mapsUrl(`${plan.sites[st.site].lat},${plan.sites[st.site].lon}`);
+      if (st.place) st.maps = mapsUrl(st.place);
       if (st.ride) { st.uber = uberUrl(st.ride); st.maps = mapsUrl(`${st.ride.lat},${st.ride.lon}`); }
       if (st.gates) {
         const g = evalGates(st.gates, ctx);
