@@ -45,7 +45,7 @@ source your numbers came from and when they appeared to be current.
 ## Output
 
 Write your findings to `trips\<trip-name>\findings\maps-miner.md`. Do not write, edit, or suggest
-edits to `CLAUDE.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the architect
+edits to `AGENTS.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the architect
 decides.
 
 One entry per candidate:

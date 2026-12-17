@@ -28,7 +28,7 @@ into the research** unless the brief is too thin to research well (see step 5).
    - **Budget** — overall shape, and where they will and won't spend
    - **Lodging style** — hotel, cabin, guesthouse, camping, mixed; booked or flexible
    - **Food curiosity** — what they want to eat that they could only eat here. **Do not ask about
-     dietary restrictions**: there are none, ever (CLAUDE.md §0). Ask only about a *guest's*
+     dietary restrictions**: there are none, ever (AGENTS.md §0). Ask only about a *guest's*
      restrictions where a specific shared meal is planned.
    - **Goals** — the heart of it. Push for both:
      - **anchor events** — fixed points: a specific place on a specific evening, a booked ticket,

@@ -54,7 +54,7 @@ through five already learned. That log is yours: it's gitignored, and the first 
 
 `.claude/` holds the guidance I give Claude Code when it works in this repo: the four
 gatherer prompts under `.claude/agents/`, `/new-trip` and `/research` under
-`.claude/commands/`, and `CLAUDE.md` as the constitution everything else derives from. I
+`.claude/commands/`, and `AGENTS.md` as the constitution everything else derives from. I
 develop with agents heavily, and these files are the project's memory.
 
 ## Start a trip
@@ -103,7 +103,7 @@ domain in `LOCAL.md` if you set one. The full playbook is at the end of `templat
 ## Layout
 
 ```
-CLAUDE.md              governs every session in this repo
+AGENTS.md              governs every session in this repo
 LOCAL.example.md       shape of your LOCAL.md
 .claude/agents/        the four gatherer prompts
 .claude/commands/      /new-trip and /research

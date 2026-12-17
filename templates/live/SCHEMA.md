@@ -264,7 +264,7 @@ from `trip.days`.
 ## Playbook — building and deploying a trip's plan.json
 
 For the architect (main session) to follow once `ITINERARY.md` is stable and the trip has been
-judged (`CLAUDE.md` §8) to need this. Do every step yourself — never hand a step in this list back
+judged (`AGENTS.md` §8) to need this. Do every step yourself — never hand a step in this list back
 to the user as something to run themselves.
 
 1. **Decide it's warranted.** Timed anchors, weather-gated days, or a fallback ladder worth

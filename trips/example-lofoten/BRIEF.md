@@ -52,7 +52,7 @@
 
 ## Food
 
-- **Restrictions:** None. Standing fact, see CLAUDE.md §0.
+- **Restrictions:** None. Standing fact, see AGENTS.md §0.
 - **Curiosity:** Stockfish and cod in season. March is the end of the winter cod fishery (skrei),
   so we want to eat it fresh, somewhere that is not a hotel buffet.
 

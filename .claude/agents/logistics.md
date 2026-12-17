@@ -55,7 +55,7 @@ reachable in the time available, in the dark, in that vehicle.
 ## Output
 
 Write your findings to `trips\<trip-name>\findings\logistics.md`. Do not write, edit, or suggest
-edits to `CLAUDE.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the architect
+edits to `AGENTS.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the architect
 decides.
 
 Structure:

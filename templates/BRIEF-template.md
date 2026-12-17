@@ -54,7 +54,7 @@
 
 ## Food
 
-- **Restrictions:** None — standing fact, see CLAUDE.md §0. Record only a *guest's* restriction
+- **Restrictions:** None — standing fact, see AGENTS.md §0. Record only a *guest's* restriction
   where one applies to a specific meal.
 - **Curiosity:** <!-- what you want to eat that you could only eat here. Be specific: "the thing
      the fishermen eat for breakfast" is a researchable goal; "good food" is not. -->
@@ -115,7 +115,7 @@
 ## Risk tolerance for speculative picks
 
 <!-- Will you drive an hour on a single unverified local mention, or must everything be
-     triangulated across two independent source types? This sets whether CLAUDE.md's triangulation
+     triangulated across two independent source types? This sets whether AGENTS.md's triangulation
      exception applies at all on this trip. -->
 
 - **Setting:** <!-- strict (two sources always) / moderate (speculative allowed if flagged and

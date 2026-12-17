@@ -3,7 +3,7 @@ description: Run the full research loop for a trip — plan, dispatch gatherers,
 argument-hint: <trip-name>
 ---
 
-Run the full research workflow for trip `$ARGUMENTS`, exactly as defined in `CLAUDE.md`.
+Run the full research workflow for trip `$ARGUMENTS`, exactly as defined in `AGENTS.md`.
 
 If `$ARGUMENTS` is empty, look in `trips\` — if exactly one trip has a `BRIEF.md` and no
 `ITINERARY.md`, use it and say which you chose. If there are several, list them and ask.
@@ -12,7 +12,7 @@ You are the architect. You are running on Opus or better; if you are not, say so
 
 ## Steps
 
-1. **Read.** Read `CLAUDE.md`, plus `LOCAL.md` and `DECISIONS.md` if present (the heuristics from previous trips apply to
+1. **Read.** Read `AGENTS.md`, plus `LOCAL.md` and `DECISIONS.md` if present (the heuristics from previous trips apply to
    this one), and `trips\$ARGUMENTS\BRIEF.md`. If the brief has unresolved `TBD` fields that
    materially affect research, ask about those first.
 
@@ -33,7 +33,7 @@ You are the architect. You are running on Opus or better; if you are not, say so
    candidate list once the other three report; or dispatch it in the same wave with the brief's
    anchor points and re-run it on the shortlist. Say which you did.
 
-4. **Triangulate.** Read all four findings files. Apply, from `CLAUDE.md`: the two-independent-
+4. **Triangulate.** Read all four findings files. Apply, from `AGENTS.md`: the two-independent-
    source-types rule, same-phrase detection (near-identical wording = one source), and the
    rating/review-count heuristic. Collapse duplicate candidates across agents. Treat every finding
    as a claim.
@@ -46,7 +46,7 @@ You are the architect. You are running on Opus or better; if you are not, say so
    daylight window, out of season. This file is as valuable as the itinerary: it is the record of
    what the system discriminated against, and it stops the next session re-researching dead ends.
 
-7. **Write `trips\$ARGUMENTS\ITINERARY.md`** to the output contract in `CLAUDE.md` §7: day-by-day;
+7. **Write `trips\$ARGUMENTS\ITINERARY.md`** to the output contract in `AGENTS.md` §7: day-by-day;
    every entry with what it is, why it made the cut (sources + rubric score), realistic timing
    including drive times, a fallback, and seasonal/weather dependency. Each day's anchors get a
    "what would make this wrong?" note. Weather-dependent goals get the decision protocol, not a

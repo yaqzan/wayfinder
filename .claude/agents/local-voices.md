@@ -51,7 +51,7 @@ translated quote alongside the original wording where the original carries the e
 ## Output
 
 Write your findings to `trips\<trip-name>\findings\local-voices.md`. Do not write, edit, or
-suggest edits to `CLAUDE.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the
+suggest edits to `AGENTS.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the
 architect decides.
 
 One entry per candidate:

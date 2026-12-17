@@ -1,6 +1,6 @@
 # Local standing facts
 
-Copy to `LOCAL.md` (gitignored). Every session reads it after `CLAUDE.md` and treats each line as
+Copy to `LOCAL.md` (gitignored). Every session reads it after `AGENTS.md` and treats each line as
 true on every trip: never re-ask it, never leave it as `TBD`.
 
 - **Diet:** <!-- e.g. "No food allergies or restrictions in the party. Ask only about guests joining a specific meal." -->

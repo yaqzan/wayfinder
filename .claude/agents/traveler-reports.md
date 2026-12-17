@@ -43,7 +43,7 @@ club and gear sites. Prefer threads with real back-and-forth over polished singl
 ## Output
 
 Write your findings to `trips\<trip-name>\findings\traveler-reports.md`. Do not write, edit, or
-suggest edits to `CLAUDE.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the
+suggest edits to `AGENTS.md`, `PLAN.md`, `REJECTED.md`, or `ITINERARY.md`. You gather; the
 architect decides.
 
 One entry per candidate:
