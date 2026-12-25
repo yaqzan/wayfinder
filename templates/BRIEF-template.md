@@ -54,8 +54,8 @@
 
 ## Food
 
-- **Restrictions:** None — standing fact, see AGENTS.md §0. Record only a *guest's* restriction
-  where one applies to a specific meal.
+- **Restrictions:** <!-- the Diet line in LOCAL.md, or what the user said when asked. Add a *guest's*
+     restriction where one applies to a specific meal. -->
 - **Curiosity:** <!-- what you want to eat that you could only eat here. Be specific: "the thing
      the fishermen eat for breakfast" is a researchable goal; "good food" is not. -->
 
