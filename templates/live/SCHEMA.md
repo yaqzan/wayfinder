@@ -252,8 +252,8 @@ Add trip-specific ones:
 "log_actions": [{"id": "aurora_seen", "label": "★ Aurora seen here", "style": "star"}]
 ```
 
-Entries logged in rehearsal are prefixed `[rehearsal]`. The log and the checks are what
-`/retro` reads after the trip.
+Entries logged in rehearsal are prefixed `[rehearsal]`. After the trip,
+`deploy.py <trip-name> --pull` saves the log and the checks to `trips\<trip-name>\live\`.
 
 ## Rehearsal
 
@@ -282,7 +282,7 @@ to the user as something to run themselves.
      a top-level `ladder` entry plus a `"dynamic": "ladder"` step on the day(s) it applies to. Gate
      a ladder item to specific weekdays with an `hours` gate if it only makes sense on one day.
    - Named phone numbers, confirmations-to-get, and open gaps from the itinerary become `checks`
-     on the step they belong to, not prose notes — they're what `/retro` reads after the trip.
+     on the step they belong to, not prose notes, so they can be ticked off on the phone.
    - **Every day that leaves base opens with a `"bring"` step** (`"id": "bring"`, `"kind": "book"`,
      `"float": true`, placed first): `checks` of what to wear and what to load before walking out,
      derived from *that day's* steps and forecast — swimsuit and towel for a hot spring, shell when
@@ -324,7 +324,10 @@ to the user as something to run themselves.
 6. **Deploy for real.** `py -3.11 templates\live\deploy.py <trip-name>`. Needs Cloudflare auth —
    `npx --prefix templates\live\worker wrangler login` once per machine (unset
    `CLOUDFLARE_API_TOKEN` first if one is already set in the environment; wrangler refuses OAuth
-   login while a token is present). This is the one step that touches the user's real Cloudflare
+   login while a token is present). A sign-in with several accounts also needs
+   `CLOUDFLARE_ACCOUNT_ID`; the script lists the ids. On a computer with a cloudflared
+   tunnel it uses that tunnel's account without asking. If it stops partway, run it again: it reuses
+   the namespace it already made. This is the one step that touches the user's real Cloudflare
    account (creates a KV namespace, deploys a public Worker, claims a subdomain) — say what you're
    about to do before running it unless the user has already approved deploying this trip.
 

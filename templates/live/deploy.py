@@ -7,8 +7,10 @@
     py templates\live\deploy.py <trip-name> --pull       # download checks/log/overrides from KV into trips\<name>\live\
 
 Needs: node + the worker's local wrangler (npm i in templates\live\worker), and Cloudflare auth
-(`npx wrangler login` once, or CLOUDFLARE_API_TOKEN with Workers Scripts + KV write scopes, plus
-CLOUDFLARE_ACCOUNT_ID). Token for the app gate: trips\<name>\live\.token (created if missing).
+(`npx wrangler login` once, or CLOUDFLARE_API_TOKEN with Workers Scripts + KV write scopes).
+CLOUDFLARE_ACCOUNT_ID is only needed when that sign-in can see several accounts, or when this computer
+has a cloudflared tunnel on another account: the deploy uses the tunnel's account without asking.
+Token for the app gate: trips\<name>\live\.token (created if missing).
 """
 import argparse, json, os, secrets, subprocess, sys, shutil
 
@@ -20,7 +22,8 @@ NPX = shutil.which("npx.cmd") or shutil.which("npx") or "npx"
 
 def run(args, cwd=WORKER, check=True, capture=False, env=None):
     print("  $", " ".join(args))
-    r = subprocess.run(args, cwd=cwd, text=True, capture_output=capture, env=env)
+    # wrangler writes UTF-8; Windows' default code page can't decode its banner
+    r = subprocess.run(args, cwd=cwd, encoding="utf-8", errors="replace", capture_output=capture, env=env)
     if check and r.returncode != 0:
         if capture:
             print(r.stdout, r.stderr)
@@ -43,6 +46,29 @@ def account_id():
     return ""
 
 
+def signed_in_account():
+    """The account `wrangler login` (or the API token) belongs to, when there is exactly one."""
+    r = run([NPX, "wrangler", "whoami", "--json"], capture=True, check=False)
+    try:
+        accounts = json.loads(r.stdout).get("accounts") or []
+    except ValueError:
+        accounts = []
+    if not accounts:
+        sys.exit("no Cloudflare account found: run `npx wrangler login` in templates\\live\\worker")
+    if len(accounts) > 1:
+        sys.exit("this sign-in has several Cloudflare accounts. Set CLOUDFLARE_ACCOUNT_ID to one of:\n"
+                 + "\n".join("  %s  %s" % (x["id"], x["name"]) for x in accounts))
+    return accounts[0]["id"]
+
+
+def find_namespace(title, env):
+    r = run([NPX, "wrangler", "kv", "namespace", "list"], capture=True, env=env)
+    try:
+        return next((n["id"] for n in json.loads(r.stdout) if n["title"] == title), None)
+    except ValueError:
+        sys.exit("could not read the list of KV namespaces:\n" + r.stdout + r.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("trip")
@@ -51,6 +77,7 @@ def main():
     ap.add_argument("--pull", action="store_true")
     ap.add_argument("--port", type=int, default=8787)
     a = ap.parse_args()
+    sys.stdout.reconfigure(errors="replace")   # never die printing wrangler's emoji between deploy and secret
 
     trip_dir = os.path.join(ROOT, "trips", a.trip)
     plan_path = os.path.join(trip_dir, "plan.json")
@@ -90,28 +117,28 @@ def main():
         run([NPX, "wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", str(a.port)], check=False)
         return
 
-    acct = account_id()
-    if not acct:
-        sys.exit("no Cloudflare account id: set CLOUDFLARE_ACCOUNT_ID or run npx wrangler login")
+    acct = account_id() or signed_in_account()
+    env = {**os.environ, "CLOUDFLARE_ACCOUNT_ID": acct}
 
     # 3. KV namespace (one per trip), id remembered next to the plan
     meta_path = os.path.join(live_dir, "cloudflare.json")
     meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
     if not meta.get("kv_id"):
-        r = run([NPX, "wrangler", "kv", "namespace", "create", name + "-kv"], capture=True,
-                env={**os.environ, "CLOUDFLARE_ACCOUNT_ID": acct})
-        out = r.stdout + r.stderr
-        import re
-        m = re.search(r'id\s*=\s*"([0-9a-f]{32})"', out)
-        if not m:
-            print(out)
-            sys.exit("could not read the new KV namespace id")
-        meta["kv_id"] = m.group(1)
+        # wrangler.toml's account id beats the environment, and an earlier --dev may have left "local" there
+        toml = render_toml(name, acct, "pending", None)
+        open(os.path.join(WORKER, "wrangler.toml"), "w").write(toml)
+        # Look before creating: a deploy that failed partway may already have made it.
+        kv_id = find_namespace(name + "-kv", env)
+        if not kv_id:
+            run([NPX, "wrangler", "kv", "namespace", "create", name + "-kv"], capture=True, env=env)
+            kv_id = find_namespace(name + "-kv", env)
+        if not kv_id:
+            sys.exit("the new KV namespace is not listed yet; run this again")
+        meta["kv_id"] = kv_id
         json.dump(meta, open(meta_path, "w"), indent=2)
-        print("  created KV namespace", meta["kv_id"])
+        print("  KV namespace", meta["kv_id"])
     toml = render_toml(name, acct, meta["kv_id"], domain)
     open(os.path.join(WORKER, "wrangler.toml"), "w").write(toml)
-    env = {**os.environ, "CLOUDFLARE_ACCOUNT_ID": acct}
 
     if a.pull:
         for key in ("checks", "log", "overrides"):
@@ -129,7 +156,10 @@ def main():
     # 5. deploy + secret
     r = run([NPX, "wrangler", "deploy"], capture=True, env=env)
     print(r.stdout[-1500:])
-    subprocess.run([NPX, "wrangler", "secret", "put", "TOKEN"], cwd=WORKER, input=token, text=True, env=env)
+    s = subprocess.run([NPX, "wrangler", "secret", "put", "TOKEN"], cwd=WORKER, input=token, text=True, env=env)
+    if s.returncode != 0:
+        sys.exit("the app is online but its token was not set, so anyone with the address can open it. "
+                 "Run this again now.")
     import re
     m = re.search(r"https://\S+\.workers\.dev", r.stdout)
     url = "https://" + domain if domain else (m.group(0) if m else "<workers.dev url>")

@@ -103,14 +103,13 @@ If `npm` can't find a file or `wrangler` fails to start, move the clone to a sho
 ### Putting a trip online
 
 `/research` decides whether a trip needs the app, does the work, and says what it will create in Cloudflare before it
-does. If the user never wants it, they can say so in the interview. Two things have to be done first, once. **Ask user**
-to:
+does. If the user never wants it, they can say so in the interview. **Ask user** to do this first, once: make a free
+Cloudflare account, and sign in with `npx wrangler login`, run from `templates/live/worker`.
 
-1. Make a free Cloudflare account, and sign in with `npx wrangler login`, run from `templates/live/worker`.
-2. Give their account id, which `npx wrangler whoami` prints in the same folder. Set it as the environment variable
-   `CLOUDFLARE_ACCOUNT_ID` before starting Claude Code. Signing in isn't enough by itself.
-
-Run the trip with `--dev` once before its first real deploy, which needs the `wrangler.toml` that `--dev` writes.
+If the sign-in has several Cloudflare accounts, the deploy stops and lists their ids. Set the environment variable
+`CLOUDFLARE_ACCOUNT_ID` to the right one and run it again.
+If this computer has a cloudflared tunnel, the deploy uses that tunnel's account without asking. Set
+`CLOUDFLARE_ACCOUNT_ID` to use another.
 
 Anyone who has the trip's link can open it, tick things off and change times, so share it only with people on the trip.
 The steps Claude follows are at the end of [`templates/live/SCHEMA.md`](templates/live/SCHEMA.md).

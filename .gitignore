@@ -5,3 +5,4 @@ trips/*
 trips/*/live/
 DECISIONS.md
 LOCAL.md
+__pycache__/

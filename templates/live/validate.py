@@ -3,7 +3,8 @@
 
     py templates\live\validate.py trips\<name>\plan.json [--itinerary trips\<name>\ITINERARY.md] [--quiet]
 
-Exit 1 on any error. Warnings never block. Stdlib only; Python 3.11.
+Exit 1 on any error. Warnings never block. Python 3.11, stdlib only
+(on Windows also `py -3.11 -m pip install tzdata`, which holds the time zones).
 
 The timeline algorithm here is the reference; worker/src/timeline.js mirrors it.
 Change both or neither.
@@ -441,6 +442,9 @@ def main():
     ap.add_argument("--itinerary")
     ap.add_argument("--quiet", action="store_true", help="errors and warnings only, no timeline")
     a = ap.parse_args()
+    if not zoneinfo.available_timezones():
+        print("Python has no time zone data (normal on Windows). Install it once: py -3.11 -m pip install tzdata")
+        return 1
     try:
         plan = json.load(open(a.plan, encoding="utf-8"))
     except Exception as e:
