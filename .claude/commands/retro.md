@@ -14,8 +14,9 @@ chose.
    `py -3.11 templates\live\deploy.py $ARGUMENTS --pull`. It saves the phone's ticks, trip log and
    re-timed steps to `trips\$ARGUMENTS\live\` as `checks.json`, `log.json` and `overrides.json`.
    Read those with `BRIEF.md`, `ITINERARY.md` and `plan.json`. Ignore log entries that start
-   `[rehearsal]`. A file holding only `{}` means nothing was recorded or the read failed; say which
-   you can't tell.
+   `[rehearsal]`. A file holding only `{}` means nothing was recorded. If the command fails, the
+   read failed: say so, and don't treat it as nothing recorded. A file it says it kept is from an
+   earlier pull.
 
 2. **Planned vs happened.** Add a closing section `## What happened` to `ITINERARY.md`, one short
    block per day: what was done, what was skipped or swapped, which times moved and by how much, and

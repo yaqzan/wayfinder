@@ -141,10 +141,21 @@ def main():
     open(os.path.join(WORKER, "wrangler.toml"), "w").write(toml)
 
     if a.pull:
+        # `get` fails the same way for a missing key and a failed read, so list the keys first. Any failed
+        # read stops here: it must never replace an earlier copy.
+        r = run([NPX, "wrangler", "kv", "key", "list", "--binding", "KV", "--remote"], capture=True, env=env)
+        saved = {k["name"] for k in json.loads(r.stdout)}
         for key in ("checks", "log", "overrides"):
-            r = run([NPX, "wrangler", "kv", "key", "get", key, "--binding", "KV", "--remote"], capture=True, check=False, env=env)
-            open(os.path.join(live_dir, key + ".json"), "w", encoding="utf-8").write(r.stdout if r.returncode == 0 else "{}")
-            print("  pulled", key)
+            path = os.path.join(live_dir, key + ".json")
+            if key in saved:
+                r = run([NPX, "wrangler", "kv", "key", "get", key, "--binding", "KV", "--remote"], capture=True, env=env)
+                open(path, "w", encoding="utf-8").write(r.stdout)
+                print("  pulled", key)
+            elif os.path.exists(path):
+                print("  nothing online for", key + "; kept the earlier copy")
+            else:
+                open(path, "w", encoding="utf-8").write("{}")
+                print("  nothing recorded for", key)
         return
 
     # 4. push plan
