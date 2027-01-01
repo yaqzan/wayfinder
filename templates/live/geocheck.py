@@ -2,8 +2,8 @@
 
     py -3.11 templates\\live\\geocheck.py trips\\<trip-name>\\plan.json [--km 3]
 
-Hand-typed coordinates drift: on the Calgary trip the Highwood Pass site sat 25 km down the
-valley, so Navigate dropped the car on a random stretch of Hwy 40 with no signal, and the
+Hand-typed coordinates drift: on one trip a mountain pass's site sat 25 km down the
+valley, so Navigate dropped the car on a random stretch of road with no signal, and the
 "pass" forecast was for the wrong elevation. This geocodes each site's `name` (OpenStreetMap
 Nominatim, 1 request/s, no key) and flags any site more than --km away from the hit.
 

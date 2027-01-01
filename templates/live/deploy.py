@@ -77,7 +77,7 @@ def main():
     ap.add_argument("--pull", action="store_true")
     ap.add_argument("--port", type=int, default=8787)
     a = ap.parse_args()
-    sys.stdout.reconfigure(errors="replace")   # never die printing wrangler's emoji between deploy and secret
+    sys.stdout.reconfigure(errors="replace")   # never die printing wrangler's emoji
 
     trip_dir = os.path.join(ROOT, "trips", a.trip)
     plan_path = os.path.join(trip_dir, "plan.json")
@@ -153,13 +153,10 @@ def main():
         print("  plan pushed; the Worker picks it up within 60 s")
         return
 
-    # 5. deploy + secret
-    r = run([NPX, "wrangler", "deploy"], capture=True, env=env)
+    # 5. deploy, with the token in the same upload: a later step can fail (the custom domain) after the app is online
+    open(os.path.join(WORKER, ".dev.vars"), "w").write("TOKEN=%s\n" % token)
+    r = run([NPX, "wrangler", "deploy", "--secrets-file", ".dev.vars"], capture=True, env=env)
     print(r.stdout[-1500:])
-    s = subprocess.run([NPX, "wrangler", "secret", "put", "TOKEN"], cwd=WORKER, input=token, text=True, env=env)
-    if s.returncode != 0:
-        sys.exit("the app is online but its token was not set, so anyone with the address can open it. "
-                 "Run this again now.")
     import re
     m = re.search(r"https://\S+\.workers\.dev", r.stdout)
     url = "https://" + domain if domain else (m.group(0) if m else "<workers.dev url>")

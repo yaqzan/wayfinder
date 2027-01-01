@@ -320,6 +320,8 @@ def validate(plan, rep, itinerary_text=None):
                 rep.err(sw, "timed step needs duration (0 is fine for decide/warn) or float: true")
             if st.get("site") and st["site"] not in sites:
                 rep.err(sw, "site %r not in sites" % st["site"])
+            if (sites.get(st.get("site")) or {}).get("no_signal") and not st.get("detail"):
+                rep.err(sw, "site %r has no_signal: detail must say how to find it without a phone" % st["site"])
             if st.get("window"):
                 if st["window"] not in wids:
                     rep.err(sw, "window %r not declared" % st["window"])

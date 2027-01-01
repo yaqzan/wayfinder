@@ -1,8 +1,9 @@
 // Wayfinder live itinerary: Cloudflare Worker entry point.
-// KV keys: plan (plan.json), checks, log, overrides. Secret: TOKEN (empty disables the gate).
+// KV keys: plan (plan.json), checks, log, overrides. Secret: TOKEN (not set = nobody gets in).
 import { build, daysPayload, publicView } from "./build.js";
 import { fetchSky, fetchSpace } from "./weather.js";
 import { localNow } from "./astro.js";
+import { SW_JS } from "./sw.js";
 import INDEX_HTML from "../app/index.html";
 import PUBLIC_HTML from "../app/public.html";
 import ICON_SVG from "../app/icon.svg";
@@ -27,7 +28,7 @@ async function kvJson(env, key, dflt) {
 
 function authorised(req, url, env) {
   const token = env.TOKEN || "";
-  if (!token) return true;
+  if (!token) return false;   // fail closed: a half-finished deploy must not be open to everyone
   if (url.searchParams.get("k") === token) return true;
   if (req.headers.get("X-Token") === token) return true;
   const cookie = req.headers.get("Cookie") || "";
@@ -39,14 +40,14 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
     if (path === "/health") return resp(200, JSON.stringify({ ok: true }));
-    const plan = await loadPlan(env);
-    if (!plan) return resp(503, JSON.stringify({ error: "no plan in KV; run deploy.py --push" }));
-    const ok = authorised(req, url, env);
-    const state = async () => ({
-      checks: await kvJson(env, "checks", {}), log: await kvJson(env, "log", { entries: [] }), overrides: await kvJson(env, "overrides", {}),
-    });
-
     try {
+      const plan = await loadPlan(env);
+      if (!plan) return resp(503, JSON.stringify({ error: "no plan in KV; run deploy.py --push" }));
+      const ok = authorised(req, url, env);
+      const state = async () => ({
+        checks: await kvJson(env, "checks", {}), log: await kvJson(env, "log", { entries: [] }), overrides: await kvJson(env, "overrides", {}),
+      });
+
       if (!ok) {
         if (!plan.trip.public) return resp(404, "not found", "text/plain");
         if (path === "/" || path === "/index.html") return resp(200, PUBLIC_HTML, "text/html; charset=utf-8");
@@ -73,6 +74,7 @@ export default {
           return resp(200, INDEX_HTML, "text/html; charset=utf-8", extra);
         }
         if (path === "/icon.svg") return resp(200, ICON_SVG, "image/svg+xml", { "Cache-Control": "max-age=86400" });
+        if (path === "/sw.js") return resp(200, SW_JS, "text/javascript; charset=utf-8");
         if (path === "/manifest.webmanifest") {
           const m = { name: plan.trip.title, short_name: plan.trip.title.split(" ").slice(0, 2).join(" "), start_url: "/", display: "standalone",
             background_color: "#0C1C2A", theme_color: "#0C1C2A", icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }] };
@@ -130,6 +132,8 @@ export default {
       }
       return resp(405, "method not allowed", "text/plain");
     } catch (e) {
+      // path only: the query string can carry the token
+      console.error(req.method, path, (e && e.stack) || String(e));
       return resp(500, JSON.stringify({ error: String(e && e.message || e) }));
     }
   },

@@ -30,6 +30,7 @@ clock times, evaluates gates, and ranks the ladder.
   },
   "sites": { ... },        // Sites
   "kit": ["..."],          // packing checklist - see Kit
+  "food": [ ... ],         // where to eat, by category - see Food (optional)
   "decisions": [ ... ],    // Locked decisions
   "windows": [ ... ],      // Windows: sky/sea moments decided on the day
   "ladder": [ ... ],       // Ladder: options ranked live against the day
@@ -41,7 +42,7 @@ clock times, evaluates gates, and ranks the ladder.
 ## Kit
 
 A tickable packing checklist behind the header **Kit** button, collapsed by default, showing a
-done/total count. Ticks persist to KV under `kit:<index>`, so both phones see the same state.
+done/total count. Ticks persist to KV under `kit:<label>`, so both phones see the same state.
 
 Entries are short - a thing you put in a bag, not a sentence:
 
@@ -51,8 +52,25 @@ Entries are short - a thing you put in a bag, not a sentence:
 | `["Studded boots or ice cleats", "Harbour paths and car parks are sheet ice in March."]` | a tick row with a `?` revealing the one-line why |
 | `"# Fri Reine 0 degC, wet, windy."` | a note line, no tick - keep these to a couple at the top |
 
-Put the reasoning behind the `?`, never in the label. Ticks are indexed by position, so
-reordering `kit` after the trip has started moves existing ticks.
+Put the reasoning behind the `?`, never in the label. A tick belongs to the label, so adding,
+removing or reordering items is safe mid-packing; rewording a label clears its tick.
+
+## Food
+
+The places worth eating at, behind the header **Food** button: one tab per `cat`, in the order the
+categories first appear. Optional; no `food`, no button. It is a reference list, not the schedule: a
+meal with a time is still a step.
+
+```jsonc
+"food": [
+  {"name": "Example Fish Bar",              // required
+   "cat": "Seafood",                        // tab; missing = "Other"
+   "where": "Reine",                        // short area label beside the name
+   "note": "Counter service, closed Mondays. Not booked.",
+   "order": "Fish soup",                    // shown as "Order: Fish soup"
+   "place": "Example Fish Bar, Reine"}      // Google Maps destination; adds the Navigate button
+]
+```
 
 ## Sites
 
@@ -64,7 +82,8 @@ are the point (cloud cover routinely differs a lot between sites a short drive a
   "reine":  {"name": "Reine",   "lat": 67.93,   "lon": 13.09},
   "hamnoy": {"name": "Hamnøy",  "lat": 67.95,   "lon": 13.13,
              "why": "Open view north over the water, two minutes off the E10.",   // shown when the engine picks it
-             "leave": "21:15"}                                                     // when to leave home for it
+             "leave": "21:15",                                                     // when to leave home for it
+             "no_signal": true}                                                    // no mobile data here - see Offline
 }
 ```
 
@@ -255,6 +274,16 @@ Add trip-specific ones:
 Entries logged in rehearsal are prefixed `[rehearsal]`. After the trip,
 `deploy.py <trip-name> --pull` saves the log and the checks to `trips\<trip-name>\live\`.
 
+## Offline
+
+The app opens without signal. Each time it loads online it keeps today, tomorrow and any other day
+viewed on the phone, and shows that copy, with the time it was saved, when the server can't be
+reached, answers with an error, or takes over 8 seconds (a late answer still replaces it). Ticks, log entries and new times still need signal.
+
+Navigate does not work without data, so mark every site in a dead zone `"no_signal": true`. Its
+steps then show their `detail` large, as directions, while offline; `validate.py` refuses such a
+step with no `detail`.
+
 ## Rehearsal
 
 Until the trip is inside the forecast horizon the app runs on today's real conditions; the next
@@ -292,10 +321,19 @@ to the user as something to run themselves.
    - **Never type coordinates from memory.** Take every site's lat/lon from a geocoder or map
      pin, then run `geocheck.py` (step 4). A site is the *weather point*; give any step whose
      destination is a specific lot, trailhead or address a `place` string too. Navigate uses
-     `place` over `site`. (Calgary: the Highwood Pass site sat 25 km down the valley, so Navigate
+     `place` over `site`. (Once, a mountain pass's site sat 25 km down the valley, so Navigate
      dropped the car on an empty stretch of road and the pass forecast was for the wrong height.)
+   - **Space meals by hunger, not by opening times:** roughly 4-5 hours apart. Check the gaps again
+     every time a day is re-timed. (Once, dinner landed three hours after a late lunch because it
+     was set by when the restaurant opened.)
+   - **Every restaurant is checked as still in business and open on that weekday** before it goes in
+     the plan, alternatives and `food` entries included. A list article is not proof; find a recent
+     review, the place's own page or its current hours.
+   - **Nothing is booked until the user says so.** A table, ticket or tour they haven't confirmed
+     says "not booked" in its title or `detail`, and never reads as held.
    - **No-signal stops get written directions.** Navigate needs data. For any stop in a dead zone
-     (mountain passes, park roads), the step `detail` says how to find it without a phone:
+     (mountain passes, park roads), set `"no_signal": true` on the site, and let the step `detail`
+     say how to find it without a phone:
      the road sign, the km or landmark, which side, what the lot looks like. And the `bring`
      step for that day leads with "download the offline map area tonight, on wifi".
 
@@ -339,8 +377,13 @@ to the user as something to run themselves.
 
 8. **Hand back exactly one thing:** the home-screen URL with its token
    (`https://<alias>.<domain>/?k=<token>`) and the one-line instruction: open in Safari, Share →
-   Add to Home Screen. Nothing else about this process is the user's to run.
+   Add to Home Screen, then open it once from the icon while online (that saves the offline copy).
+   Nothing else about this process is the user's to run.
 
 To update a live plan later (a phone call resolved an open gap, a booking confirmed), edit
 `plan.json`, validate again, then `py -3.11 templates\live\deploy.py <trip-name> --push` — pushes
 the new plan without redeploying the Worker or touching the domain.
+
+Before reshuffling a day around the weather, pull the forecast again, even if you read it last night,
+and tell the user when it was pulled. (Once, a day was rewritten on the previous night's forecast;
+a fresh pull overturned two of its decisions.)

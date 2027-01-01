@@ -40,12 +40,13 @@ details, and the phone app.
 
 ## Using it
 
-Always start Claude Code inside the `wayfinder` folder, with Opus. The two commands exist only there.
+Always start Claude Code inside the `wayfinder` folder, with Opus. The three commands exist only there.
 
 | you type | what happens |
 |---|---|
 | `/new-trip <name>` | It interviews you, writes down your answers as the brief, and starts the research in the same turn. It only stops to ask if something is missing that would make the research wrong, such as the dates |
 | `/research <name>` | It runs the research again from the brief, for example after you've changed it |
+| `/retro <name>` | After the trip, it compares the plan with what happened and saves the lessons for the next one |
 
 You can also just talk to it: "swap Saturday and Sunday", "find somewhere closer for dinner".
 
@@ -119,7 +120,7 @@ the phone app online, that trip's plan is stored in your Cloudflare account.
 ```text
 AGENTS.md              the rules every session follows
 LOCAL.example.md       copy this to LOCAL.md
-.claude/commands/      /new-trip and /research
+.claude/commands/      /new-trip, /research and /retro
 .claude/agents/        the four search agents
 templates/             the blank brief, and live/ for the phone app
 trips/example-lofoten/ the example trip

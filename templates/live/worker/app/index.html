@@ -99,6 +99,9 @@ footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--rule);font-si
 .steptitle{font-size:15px;font-weight:600;margin-top:2px}
 .step.done .steptitle{text-decoration:line-through}
 .stepdetail{font-size:13.5px;color:var(--ink2);margin-top:5px}
+.nosiglbl{display:none}
+body.offline .nosig .nosiglbl{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-top:8px}
+body.offline .nosig .stepdetail{font-size:16px;color:var(--ink);border-left:3px solid var(--accent);padding-left:10px}
 .live{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-top:5px}
 .live.g-fail{color:var(--no)} .live.g-risk{color:var(--hold)}
 .substeps{padding:0 13px 12px 45px}
@@ -160,6 +163,7 @@ textarea.note{width:100%;margin-top:7px;background:var(--ground);color:var(--ink
       <button id="refresh" class="btn" type="button" aria-label="Refresh">↻</button>
     </div>
   </header>
+  <div id="offline"></div>
   <div id="banner"></div>
   <div id="kit"></div>
   <div id="food"></div>
@@ -185,9 +189,47 @@ const VERDICT_WORD = {
 let DAYS = null, sel = null, LOG = {entries:[]}, CHECKS = {}, LAST_D = null;
 let KITOPEN = localStorage.getItem("kit_open") === "1", KIT_ITEMS = [];
 let FOODOPEN = localStorage.getItem("food_open") === "1", FOOD_ITEMS = [], FOOD_CAT = null;
-const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
-async function j(u, opts){ const r = await fetch(u, Object.assign({cache:"no-store"}, opts||{})); if(!r.ok) throw new Error(r.status); return r.json(); }
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+async function j(u, opts){ const r = await fetch(u, Object.assign({cache:"no-store"}, opts||{})); if(!r.ok) throw Object.assign(new Error(r.status), {status: r.status}); return r.json(); }
 const post = (u, body) => j(u, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+
+// ---- offline copies: every answer is kept on the phone and used when the server can't be reached
+const COPY = "copy:", dayUrl = day => "/api/conditions?date=" + day;
+function keep(u, data){ try{ localStorage.setItem(COPY + u, JSON.stringify({at: Date.now(), data})); }catch(e){} }
+function kept(u){ try{ return JSON.parse(localStorage.getItem(COPY + u)); }catch(e){ return null; } }
+function dropOldDays(today){
+  for (const k of Object.keys(localStorage)) if (k.startsWith(COPY + dayUrl("")) && k.slice(-10) < today) localStorage.removeItem(k);
+}
+let DOWN_UNTIL = 0;
+// -> {data, at}: `at` is when the copy was saved, null when the answer is fresh. A slow server gets 8 s
+// before the copy is used; its answer still counts when it comes, and goes to `late`.
+async function grab(u, late){
+  const old = kept(u);
+  if (old && Date.now() < DOWN_UNTIL) return old;   // just failed: don't wait out the limit again for each call
+  const net = j(u).then(data=>{
+    // the server answers even when the weather service is down: don't lose a good copy to an empty one
+    const empty = data.has_forecast === false || (data.forecast_days && !data.forecast_days.length);
+    if (empty && old) return data.forecast_days ? old : {data, at: null};
+    keep(u, data);
+    return {data, at: null};
+  });
+  if (!old) return net;
+  let slow = false;
+  try{
+    return await Promise.race([net, new Promise((ok, no)=>setTimeout(()=>{ slow = true; no(new Error("slow")); }, 8000))]);
+  }catch(e){
+    if (e.status && e.status < 500) throw e;
+    DOWN_UNTIL = Date.now() + 5000;
+    if (slow) net.then(r=>{ DOWN_UNTIL = 0; if (late && !r.at) return late(r); }).catch(()=>{});
+    return old;
+  }
+}
+function showOffline(at){
+  document.body.classList.toggle("offline", !!at);
+  document.getElementById("offline").innerHTML = at ? '<div class="banner"><b>Saved copy</b>From ' +
+    new Date(at).toLocaleString("en-CA", {weekday:"short", hour:"numeric", minute:"2-digit", hour12:true}) +
+    ' · weather may have changed. Ticks and new times need signal.</div>' : "";
+}
 function shownDate(){ return sel; }
 
 function renderDays(){
@@ -244,14 +286,26 @@ function renderSW(d){
 function ck(key){ return CHECKS[key] !== undefined; }
 async function toggle(key, el){
   const now = !ck(key); el.classList.toggle("done", now);
-  try{ CHECKS = await post("/api/checks", {key, done: now}); }catch(e){ el.classList.toggle("done", !now); }
+  try{ CHECKS = await post("/api/checks", {key, done: now}); keep("/api/checks", CHECKS); }catch(e){ el.classList.toggle("done", !now); }
+}
+
+// Ticks follow the label, so editing the list leaves them on the right item. A repeated label gets
+// "#2", "#3"; the cut keeps the key under the server's 120-character limit.
+function kitKeys(items){
+  const seen = {};
+  return items.map(x=>{
+    const k = "kit:" + String(Array.isArray(x) ? x[0] : x).slice(0, 100);
+    seen[k] = (seen[k] || 0) + 1;
+    return seen[k] > 1 ? k + "#" + seen[k] : k;
+  });
 }
 
 function renderKit(items){
   KIT_ITEMS = items || [];
+  const keys = kitKeys(KIT_ITEMS);
   const el = document.getElementById("kit"), btn = document.getElementById("kitbtn");
   let total = 0, done = 0;
-  KIT_ITEMS.forEach((x,i)=>{ if (typeof x === "string" && x.startsWith("# ")) return; total++; if (ck("kit:" + i)) done++; });
+  KIT_ITEMS.forEach((x,i)=>{ if (typeof x === "string" && x.startsWith("# ")) return; total++; if (ck(keys[i])) done++; });
   btn.hidden = !KIT_ITEMS.length;
   btn.textContent = total ? "Kit " + done + "/" + total : "Kit";
   btn.classList.toggle("on", KITOPEN && !!KIT_ITEMS.length);
@@ -262,8 +316,8 @@ function renderKit(items){
     // optionally ["label", "one-line why"].
     if (typeof x === "string" && x.startsWith("# ")) return '<div class="kitnote">' + esc(x.slice(2)) + '</div>';
     const label = Array.isArray(x) ? x[0] : x, why = Array.isArray(x) ? (x[1] || "") : "";
-    const sk = "kit:" + i;
-    return '<div class="sub ' + (ck(sk)?"done":"") + '" data-key="' + sk + '"><span class="tick"></span><span class="sublabel">' + esc(label) + '</span>' +
+    const sk = keys[i];
+    return '<div class="sub ' + (ck(sk)?"done":"") + '" data-key="' + esc(sk) + '"><span class="tick"></span><span class="sublabel">' + esc(label) + '</span>' +
       (why ? '<button class="why" type="button" aria-expanded="false">?</button>' : '') + '</div>' +
       (why ? '<div class="whytext">' + esc(why) + '</div>' : '');
   }).join("") + '</div>';
@@ -336,10 +390,11 @@ function renderPlan(d){
     if (links) inner = '<div class="navrow">' + links + '</div>' + inner;
     const tcls = it.overridden ? "t ov" : it.derived ? "t dv" : "t";
     const tlabel = it.time + (it.derived ? "~" : "") + (it.ends && it.time !== "—" ? " – " + it.ends : "");
-    return '<div class="step k-' + it.kind + ' ' + (ck(key)?"done":"") + '">' +
+    return '<div class="step k-' + it.kind + ' ' + (ck(key)?"done":"") + (it.no_signal ? " nosig" : "") + '">' +
       '<div class="steptop" role="button" data-key="' + key + '"><span class="tick"></span><span class="stepmain">' +
         '<span class="steptime"><span class="' + tcls + '" data-id="' + it.id + '">' + tlabel + '</span> · ' + it.kind + (it.anchor ? ' · anchor' : '') + (it.window_time ? ' · window ' + it.window_time : '') + '</span>' +
         '<div class="steptitle">' + esc(it.title) + '</div>' + (it.what ? '<div class="what">' + esc(it.what) + '</div>' : '') +
+        (it.no_signal ? '<div class="nosiglbl">No signal here. Find it like this:</div>' : '') +
         '<div class="stepdetail">' + esc(it.detail) + '</div>' + (it.live ? '<div class="live g-' + (it.gate_status||"ok") + '">LIVE: ' + esc(it.live) + '</div>' : '') +
       '</span></div>' + (inner ? '<div class="substeps">' + inner + '</div>' : '') + '</div>';
   }).join("");
@@ -357,6 +412,7 @@ function renderPlan(d){
 async function saveLog(d, win, action, noteEl, btnWrap){
   try{
     LOG = await post("/api/log", {date: shownDate(), window: win.label, action, site: win.site, note: (noteEl.value || "")});
+    keep("/api/log", LOG);
     btnWrap.insertAdjacentHTML("beforeend", '<div class="saved">logged — ' + action + '</div>'); noteEl.value = ""; renderLog(); load();
   }catch(e){ btnWrap.insertAdjacentHTML("beforeend", '<div class="saved" style="color:var(--no)">save failed: ' + e.message + '</div>'); }
 }
@@ -421,37 +477,66 @@ function markNow(d){
   if (AUTO_SCROLL){ AUTO_SCROLL = false; const target = cur >= 0 ? steps[cur] : bar; setTimeout(()=> target.scrollIntoView({behavior:"smooth", block:"start"}), 150); }
 }
 setInterval(()=>{ if (LAST_D) markNow(LAST_D); }, 60000);
-setInterval(()=>{ load(); }, 600000);
+setInterval(()=>{ refresh(); }, 600000);
 
+let DAYS_OLD = false;   // DAYS came from the phone's copy
+// Keeps the day on screen unless the day list no longer has it (a saved list can be a week old).
+function pickDay(){
+  const days = DAYS.forecast_days; if (days.includes(sel)) return;
+  const today = localNow().date;   // not DAYS.today: a saved copy can be from yesterday
+  sel = DAYS.trip_in_range && !DAYS.trip_days.includes(today) ? DAYS.trip_days.find(t=>days.includes(t)) : today;
+  if (!days.includes(sel)) sel = days[0];
+}
+function lateDays(r){ if (!sel) return; DAYS = r.data; DAYS_OLD = false; pickDay(); renderDays(); return load(); }
 async function load(){
+  let day = sel;
   try{
-    const d = await j("/api/conditions?date=" + sel);
-    try { CHECKS = await j("/api/checks"); } catch(e) {}
-    LAST_D = d;
-    renderBanner(d); renderSW(d);
-    collapsible("decisions", "LOCKED DECISIONS", d.decisions || [], true);
-    renderKit(d.kit || []);
-    renderFood(d.food || []);
-    renderPlan(d); renderWindows(d); renderLog();
-    document.getElementById("foot").innerHTML = esc(d.pretty) + (d.is_trip_day ? "  ·  TRIP DAY" : "") +
-      "<br>sky: open-meteo" + (DAYS.has_aurora ? "  ·  aurora: NOAA OVATION + SWPC" : "") + "<br>updated " + new Date(d.generated).toLocaleTimeString();
+    if (DAYS_OLD){ const r = await grab("/api/days", lateDays); DAYS = r.data; DAYS_OLD = !!r.at; pickDay(); day = sel; renderDays(); }
+    await show(day, await grab(dayUrl(day), r=>show(day, r)));
   }catch(e){
-    document.getElementById("windows").innerHTML = '<div class="err">Could not reach the server: ' + e.message + '.</div>';
+    if (day !== sel) return;
+    if (LAST_D && LAST_D.shown_as !== day){ LAST_D = null; document.getElementById("sw").innerHTML = ""; document.getElementById("plan").innerHTML = ""; }
+    document.getElementById("windows").innerHTML = '<div class="err">' + (e.status ? "Could not reach the server: " + e.message : "No connection, and this day isn't saved on the phone") + '.</div>';
   }
 }
+async function show(day, {data: d, at}){
+  let checks = CHECKS;
+  try { checks = (await grab("/api/checks")).data; } catch(e) {}
+  if (day !== sel) return;   // another day was tapped meanwhile
+  CHECKS = checks; LAST_D = d;
+  showOffline(at);
+  renderBanner(d); renderSW(d);
+  collapsible("decisions", "LOCKED DECISIONS", d.decisions || [], true);
+  renderKit(d.kit || []);
+  renderFood(d.food || []);
+  renderPlan(d); renderWindows(d); renderLog();
+  document.getElementById("foot").innerHTML = esc(d.pretty) + (d.is_trip_day ? "  ·  TRIP DAY" : "") +
+    "<br>sky: open-meteo" + (DAYS.has_aurora ? "  ·  aurora: NOAA OVATION + SWPC" : "") + "<br>updated " + new Date(d.generated).toLocaleTimeString();
+  if (!at) saveAhead(day);
+}
 
-(async function(){
+// Keep today and tomorrow on the phone, whichever day is on screen.
+async function saveAhead(shown){
+  const today = localNow().date, i = DAYS.forecast_days.indexOf(today);
+  dropOldDays(today);
+  for (const day of i < 0 ? [] : DAYS.forecast_days.slice(i, i + 2)) if (day !== shown) try { await grab(dayUrl(day)); } catch(e) {}
+}
+
+async function start(){
   try{
-    DAYS = await j("/api/days");
+    const r = await grab("/api/days", lateDays); DAYS = r.data; DAYS_OLD = !!r.at;
     document.getElementById("title").textContent = DAYS.title; document.title = DAYS.title;
-    try { LOG = await j("/api/log"); } catch(e) {}
-    sel = (DAYS.trip_in_range && DAYS.trip_days.includes(DAYS.today)) ? DAYS.today : DAYS.trip_in_range ? DAYS.trip_days.find(t=>DAYS.forecast_days.includes(t)) : DAYS.today;
+    try { LOG = (await grab("/api/log")).data; } catch(e) {}
+    pickDay();
     AUTO_SCROLL = true;
-    if (!DAYS.forecast_days.includes(sel)) sel = DAYS.forecast_days[0];
     renderBanner(null); renderDays(); await load();
   }catch(e){ document.getElementById("banner").innerHTML = '<div class="err">Backend unreachable: ' + e.message + '</div>'; }
-})();
-document.getElementById("refresh").onclick = ()=>{ load(); };
+}
+function refresh(){ DOWN_UNTIL = 0; return DAYS && sel ? load() : start(); }
+start();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+window.addEventListener("online", refresh);
+document.getElementById("refresh").onclick = refresh;
 document.getElementById("foodbtn").onclick = ()=>{
   FOODOPEN = !FOODOPEN; localStorage.setItem("food_open", FOODOPEN ? "1" : "0"); renderFood(FOOD_ITEMS);
 };
