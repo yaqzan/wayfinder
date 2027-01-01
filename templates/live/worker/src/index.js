@@ -22,8 +22,16 @@ async function loadPlan(env) {
   return plan;
 }
 
+// Throws when the read fails. Every read that is written back uses this one: a default here would
+// replace everything saved with just the new entry.
+async function kvRead(env, key, dflt) {
+  const v = await env.KV.get(key);
+  return v ? JSON.parse(v) : dflt;
+}
+
+// For display only: a failed read shows the default.
 async function kvJson(env, key, dflt) {
-  try { const v = await env.KV.get(key); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; }
+  try { return await kvRead(env, key, dflt); } catch (e) { console.error("KV read failed:", key, (e && e.stack) || String(e)); return dflt; }
 }
 
 function authorised(req, url, env) {
@@ -101,7 +109,7 @@ export default {
         if (path === "/api/checks") {
           const key = String(body.key || "").slice(0, 120);
           if (!key) return resp(400, JSON.stringify({ error: "key required" }));
-          const data = await kvJson(env, "checks", {});
+          const data = await kvRead(env, "checks", {});
           if (body.done) data[key] = nowIso; else delete data[key];
           await env.KV.put("checks", JSON.stringify(data));
           return resp(200, JSON.stringify(data));
@@ -110,7 +118,7 @@ export default {
           // {date, id, at: "HH:MM" | null} — re-time a step on the day; null clears it
           const key = `${String(body.date || "").slice(0, 10)}:${String(body.id || "").slice(0, 40)}`;
           if (!body.date || !body.id) return resp(400, JSON.stringify({ error: "date and id required" }));
-          const data = await kvJson(env, "overrides", {});
+          const data = await kvRead(env, "overrides", {});
           if (body.at && /^([01]?\d|2[0-3]):[0-5]\d$/.test(body.at)) data[key] = body.at; else delete data[key];
           await env.KV.put("overrides", JSON.stringify(data));
           return resp(200, JSON.stringify(data));
@@ -122,7 +130,7 @@ export default {
             action: actions.has(body.action) ? body.action : "detour", site: String(body.site || "").slice(0, 80),
             note: String(body.note || "").slice(0, 600), id: Date.now(), logged_at: nowIso,
           };
-          const data = await kvJson(env, "log", { entries: [] });
+          const data = await kvRead(env, "log", { entries: [] });
           data.entries.push(entry);
           await env.KV.put("log", JSON.stringify(data));
           PLAN_CACHE.at = 0;
