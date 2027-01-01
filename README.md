@@ -81,7 +81,7 @@ Four agents search at once. Each looks for one kind of evidence and only writes 
 | agent | looks for | ignores |
 |---|---|---|
 | `local-voices` | town and club websites, local forums and news, event calendars, in the local language | travel marketing and tourist-board copy |
-| `traveler-reports` | first-hand trip reports on Reddit and forums, including the bad ones | influencers, gifted stays, second-hand praise |
+| `traveler-reports` | first-hand trip reports on forums and personal blogs, including the bad ones | influencers, gifted stays, second-hand praise |
 | `maps-miner` | ratings, how many reviews and in which languages, and what's next door | a rating without its numbers |
 | `logistics` | drive times by road and season, daylight, closures, where fuel and food run out | summer driving times for a winter trip |
 
